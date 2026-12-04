@@ -3546,7 +3546,7 @@
     if(res.error){ raporLog(`<div class="import-line import-warn">${escapeHtml(res.error)}</div>`); return; }
     document.getElementById('rp-sync-ta').textContent = 'Tahun ajaran rapor: ' + res.tahun_ajaran;
     document.getElementById('rp-sync-ringkasan').textContent =
-      `Siswa ${res.siswa.total} (baru ${res.siswa.baru}, diperbarui ${res.siswa.diperbarui}) · ` +
+      `Siswa aktif ${res.siswa.total} (baru ${res.siswa.baru}, diperbarui ${res.siswa.diperbarui}` + (res.siswa.tidak_aktif ? `, ${res.siswa.tidak_aktif} tidak aktif tidak disinkronkan` : '') + `) · ` +
       `Guru & staff ${res.guru.total}` + (res.guru.staff_total ? ` (termasuk ${res.guru.staff_total} staff)` : '') +
       ` (baru ${res.guru.baru}` + (res.guru.staff_baru ? `, ${res.guru.staff_baru} di antaranya staff` : '') + `, diperbarui ${res.guru.diperbarui}` +
       (res.guru.tanpa_email ? `, ${res.guru.tanpa_email} tanpa email` : '') + `) · ` +

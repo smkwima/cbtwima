@@ -13,6 +13,7 @@
 3. Upload `admin.html` yang baru, login admin → tab **Sinkron Rapor**.
 
 ## Aturan pencocokan
+- **Hanya siswa aktif** yang disinkronkan. Siswa tidak aktif di rapor (kolom status pada tabel `siswa`) dilewati: tidak dibuat dan tidak diperbarui. Kolom dideteksi otomatis (`status`, `status_siswa`, `is_aktif`, `aktif`); bila nama kolom di rapor berbeda, isi `STATUS_SISWA_KOLOM` di bagian atas `sync-rapor.ts`. Akun siswa yang sudah ada di ujianwima tidak dihapus otomatis.
 - Siswa: **username = NIS** (wajib; siswa tanpa NIS dilewati dan muncul di peringatan, tidak ada cadangan NISN). Email otomatis `<NIS>@siswa.ujianwima.local`. Kelas = nama kelas di rapor pada tahun ajaran aktif. Akun lama yang username-nya NISN otomatis dimigrasikan ke NIS.
 - Guru **dan staff**: dicocokkan lewat email (`profiles.email` rapor, cadangan dari akun login rapor). Username = bagian sebelum `@`. Yang ditarik: `profiles.role` rapor bernilai `guru` atau salah satu dari `RAPOR_ROLES_STAFF` (default `staff`, `staf`). Staff dibuat di ujianwima dengan role `UJIAN_ROLE_STAFF` (default `guru`, jadi masuk lewat portal guru; ganti ke `panitia` bila perlu). Keduanya ada di bagian atas `sync-rapor.ts`.
 - Mata pelajaran: pasangan unik (guru, nama mapel) dari `penugasan_guru`; kelas yang diampu tidak disimpan.

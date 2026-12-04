@@ -9,6 +9,8 @@
 //   SISWA_EMAIL_DOMAIN = (opsional) default: siswa.ujianwima.local
 //
 // Aturan akun:
+//   - Hanya siswa AKTIF di rapor yang disinkronkan. Siswa tidak aktif (lulus, pindah,
+//     keluar, dll.) dilewati dan tidak dibuat/diperbarui di ujianwima.
 //   - Username siswa = NIS (wajib; siswa tanpa NIS dilewati, tidak ada cadangan NISN).
 //   - Kata sandi awal semua siswa baru = "siswa123", semua guru baru = "guruku123".
 //   - Akun yang sudah ada TIDAK diubah kata sandinya, kecuali admin mengirim
@@ -42,6 +44,25 @@ const RAPOR_ROLES_STAFF = ["staff", "staf"];
 // bisa diganti "panitia" bila staff seharusnya masuk sebagai panitia.
 const UJIAN_ROLE_STAFF: "guru" | "panitia" = "guru";
 type RoleUjian = "siswa" | "guru" | "panitia";
+
+// Kolom status siswa di tabel `siswa` rapor. Kosongkan ("") agar dideteksi otomatis dari
+// kolom: status, status_siswa, is_aktif, aktif. Isi bila nama kolom di rapor berbeda.
+const STATUS_SISWA_KOLOM = "";
+const STATUS_KANDIDAT = ["status", "status_siswa", "is_aktif", "aktif"];
+
+// Mengembalikan true/false bila status ditemukan, null bila kolom status tidak ada.
+// deno-lint-ignore no-explicit-any
+function siswaAktif(s: any): boolean | null {
+  const keys = STATUS_SISWA_KOLOM ? [STATUS_SISWA_KOLOM] : STATUS_KANDIDAT;
+  const key = keys.find((k) => s && Object.prototype.hasOwnProperty.call(s, k));
+  if (!key) return null;
+  const v = s[key];
+  if (typeof v === "boolean") return v;
+  if (v === null || v === undefined) return false;
+  const t = String(v).trim().toLowerCase().replace(/[_-]+/g, " ");
+  if (["aktif", "active", "true", "t", "1", "ya", "y"].includes(t)) return true;
+  return false; // "tidak aktif", "nonaktif", "lulus", "pindah", kosong, dll.
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -113,7 +134,7 @@ Deno.serve(async (req: Request) => {
     // deno-lint-ignore no-explicit-any
     const skRows: any[] = await fetchAll((f, t) =>
       rapor.from("siswa_kelas")
-        .select("no_absen, siswa(nis,nisn,nama), kelas(nama)")
+        .select("no_absen, siswa(*), kelas(nama)")
         .eq("tahun_ajaran_id", ta.id).order("id").range(f, t)
     );
     // deno-lint-ignore no-explicit-any
@@ -144,9 +165,15 @@ Deno.serve(async (req: Request) => {
     const siswaErrors: string[] = [];
     const siswaRapor: { username: string; nisn: string; email: string; nama: string; kelas: string }[] = [];
     const seen = new Set<string>();
+    let siswaTidakAktif = 0;
+    let statusTerdeteksi = false;
     for (const r of skRows) {
       const s = r.siswa, k = r.kelas;
       if (!s || !k) continue;
+      // Hanya siswa aktif yang disinkronkan
+      const aktif = siswaAktif(s);
+      if (aktif !== null) statusTerdeteksi = true;
+      if (aktif === false) { siswaTidakAktif++; continue; }
       // Batasan: username siswa WAJIB NIS (tanpa cadangan NISN)
       const username = norm(s.nis);
       if (!username) { siswaErrors.push(`${s.nama}: NIS kosong, dilewati (username siswa harus NIS)`); continue; }
@@ -154,6 +181,14 @@ Deno.serve(async (req: Request) => {
       if (seen.has(username)) { siswaErrors.push(`${s.nama}: NIS ${username} ganda, dilewati`); continue; }
       seen.add(username);
       siswaRapor.push({ username, nisn: norm(s.nisn), email: `${username}@${SISWA_DOMAIN}`, nama: norm(s.nama), kelas: norm(k.nama) });
+    }
+
+    if (skRows.length && !statusTerdeteksi) {
+      return json({
+        error: "Kolom status siswa tidak ditemukan di tabel siswa rapor (dicari: " +
+          (STATUS_SISWA_KOLOM || STATUS_KANDIDAT.join(", ")) +
+          "). Isi konstanta STATUS_SISWA_KOLOM di sync-rapor.ts dengan nama kolom yang benar.",
+      }, 400);
     }
 
     // ---------- data ujianwima ----------
@@ -214,7 +249,7 @@ Deno.serve(async (req: Request) => {
     if (action === "plan") {
       return json({
         tahun_ajaran: `${ta.nama} ${ta.semester}`,
-        siswa: { total: siswaRapor.length, baru: siswaBaru.length, diperbarui: siswaUbah.length, dilewati: siswaErrors.length },
+        siswa: { total: siswaRapor.length, baru: siswaBaru.length, diperbarui: siswaUbah.length, dilewati: siswaErrors.length, tidak_aktif: siswaTidakAktif },
         guru: {
           total: guruRapor.length, baru: guruBaru.length, diperbarui: guruUbah.length, tanpa_email: guruTanpaEmail,
           staff_total: guruRapor.filter((g) => g.staff).length,
