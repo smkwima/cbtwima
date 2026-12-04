@@ -9,15 +9,19 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Query tabel keepalive
-        env:
-          KEY: ${{ secrets.SUPABASE_KEY }}
+      - name: Query tabel profiles
         run: |
+          URL="https://cnciipsdowdcljjnacxy.supabase.co"
+          KEY="sb_publishable_CQGkFmLScFhSKf-u3H-piw_-NrzPaw4"
+          ok=0
           for i in 1 2 3; do
-            curl -sS --fail-with-body \
-              "https://cnciipsdowdcljjnacxy.supabase.co/rest/v1/keepalive?select=*&limit=1" \
+            code=$(curl -sS -o /tmp/res.json -w '%{http_code}' \
+              "$URL/rest/v1/profiles?select=id&limit=1" \
               -H "apikey: $KEY" \
-              -H "Authorization: Bearer $KEY"
-            echo
-            sleep 2
+              -H "Authorization: Bearer $KEY") || code=000
+            echo "Percobaan $i -> HTTP $code"
+            cat /tmp/res.json; echo
+            if [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then ok=1; break; fi
+            sleep 5
           done
+          if [ "$ok" -ne 1 ]; then echo "Ping gagal"; exit 1; fi
