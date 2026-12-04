@@ -1224,7 +1224,7 @@
             Tambahan opsional per soal: baris <code>Poin: 15</code> untuk mengatur bobot nilai (default 10).
           </div>
           <div style="margin-top:8px;">
-            <strong>Bacaan/teks referensi untuk beberapa soal sekaligus</strong>: tulis paragraf <code>Bacaan: ...</code> sebelum nomor soal — teks itu akan ditampilkan di atas soal <em>berikutnya saja</em>. Untuk menempelkan bacaan yang sama ke <em>beberapa</em> soal berturut-turut (mis. "Soal 1–3 berdasarkan teks berikut"), tulis jumlah soalnya: <code>Bacaan (untuk 3 soal): ...</code> — teks itu akan otomatis ikut tampil di 3 soal berikutnya secara berurutan. Tabel Word di bawah paragraf Bacaan ikut menempel sebagai referensi bersama. <strong>Gambar di bawah Bacaan tidak terbaca</strong> — pasang gambarnya di setiap soal yang membutuhkan. Untuk menghentikan bacaan lebih awal (sebelum jatah soalnya habis), tulis baris <code>[Selesai Bacaan]</code> sebelum soal berikutnya.
+            <strong>Bacaan/teks referensi untuk beberapa soal sekaligus</strong>: tulis paragraf <code>Bacaan: ...</code> sebelum nomor soal — teks itu akan ditampilkan di atas soal <em>berikutnya saja</em>. Untuk menempelkan bacaan yang sama ke <em>beberapa</em> soal berturut-turut (mis. "Soal 1–3 berdasarkan teks berikut"), tulis jumlah soalnya: <code>Bacaan (untuk 3 soal): ...</code> — teks itu akan otomatis ikut tampil di 3 soal berikutnya secara berurutan. Tabel Word di bawah paragraf Bacaan ikut menempel sebagai referensi bersama. <strong>Gambar di bawah Bacaan tidak terbaca</strong> — pasang gambarnya di setiap soal yang membutuhkan. <strong>Bacaan berbentuk dialog</strong> (mis. <code>Dewa: ...</code> lalu <code>Sarah: ...</code>): tulis tiap penutur di baris sendiri — otomatis tampil tertulis ke bawah, satu penutur per baris, bukan menyamping. Untuk menghentikan bacaan lebih awal (sebelum jatah soalnya habis), tulis baris <code>[Selesai Bacaan]</code> sebelum soal berikutnya.
           </div>
           <div style="margin-top:8px;">
             <strong>Gambar</strong>: sisipkan sebagai gambar sebaris (Sisipkan &gt; Gambar) di paragraf yang sama dengan teks soal/opsi, di akhir teks — atau di paragraf tepat di bawahnya. Opsi yang hanya berisi gambar cukup ditulis <code>A.</code> lalu gambarnya. Maksimal 1 gambar per soal dan 1 per opsi (gabungkan bila lebih); gambar mengambang, kotak teks, atau di dalam tabel tidak terbaca. Format PNG/JPG. <strong>Tabel</strong>: sisipkan tabel Word biasa di antara teks soal dan pilihan jawaban untuk soal yang meminta siswa membaca/menganalisis data.
@@ -2627,7 +2627,16 @@ function parseQuestionsFromHtml(html){
       // Selain BSG/RB: biarkan lolos ke pemeriksaan berikutnya (akan digabung ke teks soal berjalan).
     }
     if(collectingBacaan){
-      pendingBacaan = (pendingBacaan ? pendingBacaan + ' ' : '') + rawText;
+      // Bacaan berbentuk DIALOG ("Dewa: ...", "Sarah: ...") harus tampil
+      // tertulis ke bawah, satu penutur per baris — bukan disambung menyamping.
+      // Dianggap dialog bila baris baru diawali label penutur DAN teks bacaan
+      // yang sudah terkumpul juga diawali label penutur. Bacaan prosa biasa
+      // tetap disambung dengan spasi seperti sebelumnya.
+      const speakerRe = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9 .'\-]{0,24}?\s*:\s*\S/;
+      const isDialogLine = speakerRe.test(rawText);
+      const isDialogBacaan = !!pendingBacaan && speakerRe.test(pendingBacaan);
+      const sep = !pendingBacaan ? '' : ((isDialogLine && isDialogBacaan) ? '\n' : ' ');
+      pendingBacaan = (pendingBacaan || '') + sep + rawText;
       return;
     }
     if(current && (m = rawText.match(optRe))){
