@@ -1819,6 +1819,232 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') toggleS
 syncHeaderH();
 </script>
 
+<script>
+/* ---------- Perbaikan teks matematika saat paste (LaTeX -> simbol biasa) ---------- */
+(function(){
+  var SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','−':'⁻','=':'⁼','(':'⁽',')':'⁾','n':'ⁿ','i':'ⁱ','x':'ˣ','a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ','j':'ʲ','k':'ᵏ','l':'ˡ','m':'ᵐ','o':'ᵒ','p':'ᵖ','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ','v':'ᵛ','w':'ʷ','y':'ʸ','z':'ᶻ'};
+  var SUB = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','−':'₋','=':'₌','(':'₍',')':'₎','a':'ₐ','e':'ₑ','h':'ₕ','i':'ᵢ','j':'ⱼ','k':'ₖ','l':'ₗ','m':'ₘ','n':'ₙ','o':'ₒ','p':'ₚ','r':'ᵣ','s':'ₛ','t':'ₜ','u':'ᵤ','v':'ᵥ','x':'ₓ'};
+  var SYM = {
+    times:'×', div:'÷', pm:'±', mp:'∓', cdot:'·', ast:'∗', circ:'°', degree:'°', bullet:'•',
+    leq:'≤', le:'≤', geq:'≥', ge:'≥', neq:'≠', ne:'≠', approx:'≈', equiv:'≡', sim:'∼', cong:'≅', propto:'∝', ll:'≪', gg:'≫',
+    infty:'∞', partial:'∂', nabla:'∇', angle:'∠', triangle:'△', perp:'⊥', parallel:'∥', prime:'′',
+    rightarrow:'→', to:'→', leftarrow:'←', gets:'←', leftrightarrow:'↔', uparrow:'↑', downarrow:'↓', updownarrow:'↕',
+    Rightarrow:'⇒', Leftarrow:'⇐', Leftrightarrow:'⇔', implies:'⇒', iff:'⇔', mapsto:'↦', longrightarrow:'⟶', longleftarrow:'⟵',
+    rightleftharpoons:'⇌', nearrow:'↗', searrow:'↘', swarrow:'↙', nwarrow:'↖',
+    in:'∈', notin:'∉', ni:'∋', subset:'⊂', supset:'⊃', subseteq:'⊆', supseteq:'⊇', cup:'∪', cap:'∩', emptyset:'∅', varnothing:'∅',
+    forall:'∀', exists:'∃', neg:'¬', lnot:'¬', wedge:'∧', land:'∧', vee:'∨', lor:'∨', therefore:'∴', because:'∵',
+    sum:'∑', prod:'∏', int:'∫', oint:'∮', sqrt:null,
+    ldots:'…', dots:'…', cdots:'⋯', vdots:'⋮', quad:'  ', qquad:'  ', mid:'|', vert:'|', Vert:'‖', lbrace:'{', rbrace:'}', langle:'⟨', rangle:'⟩',
+    alpha:'α', beta:'β', gamma:'γ', delta:'δ', epsilon:'ε', varepsilon:'ε', zeta:'ζ', eta:'η', theta:'θ', vartheta:'ϑ', iota:'ι', kappa:'κ', lambda:'λ', mu:'μ', nu:'ν', xi:'ξ', pi:'π', rho:'ρ', sigma:'σ', tau:'τ', upsilon:'υ', phi:'φ', varphi:'φ', chi:'χ', psi:'ψ', omega:'ω',
+    Gamma:'Γ', Delta:'Δ', Theta:'Θ', Lambda:'Λ', Xi:'Ξ', Pi:'Π', Sigma:'Σ', Phi:'Φ', Psi:'Ψ', Omega:'Ω'
+  };
+  var FUNCS = ['sin','cos','tan','cot','sec','csc','log','ln','lim','max','min','exp','arcsin','arccos','arctan','sinh','cosh','tanh','det','gcd','mod'];
+  var TEXTLIKE = ['text','textbf','textit','textrm','mathrm','mathbf','mathit','mathcal','mathbb','operatorname','mbox','boldsymbol','bm','displaystyle','textstyle','scriptstyle'];
+  var ACCENT = { overline:'\u0305', bar:'\u0305', vec:'\u20D7', hat:'\u0302', widehat:'\u0302', tilde:'\u0303', widetilde:'\u0303', dot:'\u0307', ddot:'\u0308', overrightarrow:'\u20D7' };
+
+  function readGroup(s, i){
+    while(s[i] === ' ') i++;
+    if(i >= s.length) return ['', i];
+    if(s[i] === '{'){
+      var depth = 0, j = i;
+      for(; j < s.length; j++){
+        if(s[j] === '\\'){ j++; continue; }
+        if(s[j] === '{') depth++;
+        else if(s[j] === '}'){ depth--; if(depth === 0) break; }
+      }
+      return [s.slice(i + 1, j), Math.min(j + 1, s.length)];
+    }
+    if(s[i] === '\\'){
+      var m = /^\\([a-zA-Z]+|.)/.exec(s.slice(i));
+      return [m[0], i + m[0].length];
+    }
+    return [s[i], i + 1];
+  }
+  function isSimple(t){ return !/[\s+\-−×÷·=,\/<>≤≥≠±]/.test(t); }
+  function mapAll(str, table){
+    var out = '';
+    for(var k = 0; k < str.length; k++){
+      var c = str[k];
+      if(!(c in table)) return null;
+      out += table[c];
+    }
+    return out;
+  }
+  function scripts(inner, table, mark){
+    var t = conv(inner, true);
+    if(t === '') return '';
+    if(mark === '^' && (t === '°' || t === '∘')) return '°';
+    if(mark === '^' && t === '′') return '′';
+    var mapped = mapAll(t, table);
+    if(mapped !== null) return mapped;
+    return mark + (t.length === 1 ? t : '(' + t + ')');
+  }
+
+  // math=true: ^ dan _ diperlakukan sebagai pangkat/indeks (di dalam $...$)
+  function conv(s, math){
+    var out = '', i = 0;
+    while(i < s.length){
+      var c = s[i];
+      if(c === '\\'){
+        var m = /^\\([a-zA-Z]+)/.exec(s.slice(i));
+        if(!m){
+          var n = s[i + 1];
+          if(n === undefined){ out += '\\'; i++; continue; }
+          if(n === '\\'){ out += ' '; i += 2; continue; }
+          if(',;:! '.indexOf(n) >= 0){ out += (n === '!' ? '' : ' '); i += 2; continue; }
+          if('{}%$#&_'.indexOf(n) >= 0){ out += n; i += 2; continue; }
+          if(n === '|'){ out += '‖'; i += 2; continue; }
+          out += '\\' + n; i += 2; continue;
+        }
+        var name = m[1]; i += m[0].length;
+        if(name === 'frac' || name === 'dfrac' || name === 'tfrac'){
+          var g1 = readGroup(s, i); var g2 = readGroup(s, g1[1]); i = g2[1];
+          var a = conv(g1[0], math), b = conv(g2[0], math);
+          out += (isSimple(a) ? a : '(' + a + ')') + '/' + (isSimple(b) ? b : '(' + b + ')');
+        } else if(name === 'sqrt'){
+          var idx = '';
+          if(s[i] === '['){ var e = s.indexOf(']', i); if(e > 0){ idx = conv(s.slice(i + 1, e), math); i = e + 1; } }
+          var g = readGroup(s, i); i = g[1];
+          var inner = conv(g[0], math);
+          var root = (idx === '3') ? '∛' : (idx === '4') ? '∜' : (idx ? (mapAll(idx, SUP) || idx) + '√' : '√');
+          out += root + (isSimple(inner) ? inner : '(' + inner + ')');
+        } else if(name === 'left' || name === 'right'){
+          if(s[i] === '.') i++;
+        } else if(TEXTLIKE.indexOf(name) >= 0){
+          if(name === 'displaystyle' || name === 'textstyle' || name === 'scriptstyle') continue;
+          var gt = readGroup(s, i); i = gt[1];
+          out += conv(gt[0], math);
+        } else if(name in ACCENT){
+          var ga = readGroup(s, i); i = ga[1];
+          var base = conv(ga[0], math);
+          out += base.split('').map(function(ch){ return ch + ACCENT[name]; }).join('');
+        } else if(FUNCS.indexOf(name) >= 0){
+          out += name;
+        } else if(name in SYM && SYM[name] !== null){
+          out += SYM[name];
+        } else {
+          out += '\\' + name;
+        }
+        continue;
+      }
+      if(math && (c === '^' || c === '_')){
+        var gr = readGroup(s, i + 1); i = gr[1];
+        out += scripts(gr[0], c === '^' ? SUP : SUB, c);
+        continue;
+      }
+      if(c === '{'){ var gb = readGroup(s, i); i = gb[1]; out += conv(gb[0], math); continue; }
+      if(c === '}'){ i++; continue; }
+      if(math && c === '~'){ out += ' '; i++; continue; }
+      if(math && c === '&'){ out += ' '; i++; continue; }
+      out += c; i++;
+    }
+    return out;
+  }
+
+  function texToText(tex){ return conv(String(tex).trim(), true).replace(/[ \t]{2,}/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim(); }
+
+  // Ubah semua LaTeX di dalam teks biasa (dengan atau tanpa tanda $) jadi teks/simbol Unicode.
+  function fixMathText(str){
+    if(typeof str !== 'string' || (str.indexOf('$') < 0 && str.indexOf('\\') < 0)) return str;
+    var s = str;
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, function(_, a){ return texToText(a); });
+    s = s.replace(/\\\[([\s\S]+?)\\\]/g, function(_, a){ return texToText(a); });
+    s = s.replace(/\\\(([\s\S]+?)\\\)/g, function(_, a){ return texToText(a); });
+    s = s.replace(/\$(?!\s)([^$\n]*?[^\s$\\])\$(?!\d)/g, function(_, a){ return texToText(a); });
+    // perintah LaTeX yang tersisa tanpa tanda $ (mis. \rightarrow, \sqrt{72}); ^ dan _ dibiarkan
+    if(/\\[a-zA-Z]/.test(s)) s = conv(s, false);
+    return s;
+  }
+
+  // Font Symbol / Wingdings dari Word: karakter panah dll. tersalin sebagai huruf aneh (à, ®, Þ, ...)
+  var WING = {0xE0:'→',0xE8:'→',0xDF:'←',0xE7:'←',0xE1:'↑',0xE2:'↓',0xE3:'↖',0xE4:'↗',0xE5:'↙',0xE6:'↘',0xEF:'⇦',0xF0:'⇨',0xF1:'⇧',0xF2:'⇩',0xF3:'↔',0xF4:'↕',0xFC:'✓',0xFB:'✗',0xFD:'☒',0xFE:'☑'};
+  var SYMF = {0xAB:'↔',0xAC:'←',0xAD:'↑',0xAE:'→',0xAF:'↓',0xDB:'⇔',0xDC:'⇐',0xDD:'⇑',0xDE:'⇒',0xDF:'⇓',
+    0xA3:'≤',0xB3:'≥',0xB9:'≠',0xBB:'≈',0xB4:'×',0xB8:'÷',0xB1:'±',0xA5:'∞',0xD6:'√',0xB0:'°',0xB5:'∝',0xD0:'∠',0xCE:'∈',0xC8:'∪',0xC7:'∩',0xD1:'∇',0xB6:'∂',0xA2:'′',0xB2:'″',0xBA:'≡'};
+  var GREEK = 'a:α b:β g:γ d:δ e:ε z:ζ h:η q:θ i:ι k:κ l:λ m:μ n:ν x:ξ o:ο p:π r:ρ s:σ t:τ u:υ f:φ c:χ y:ψ w:ω A:Α B:Β G:Γ D:Δ E:Ε Z:Ζ H:Η Q:Θ I:Ι K:Κ L:Λ M:Μ N:Ν X:Ξ O:Ο P:Π R:Ρ S:Σ T:Τ U:Υ F:Φ C:Χ Y:Ψ W:Ω';
+  GREEK.split(' ').forEach(function(p){ SYMF[p.charCodeAt(0)] = p.split(':')[1]; });
+
+  function fixSymbolFonts(root){
+    root.querySelectorAll('[style]').forEach(function(el){
+      var st = (el.getAttribute('style') || '').toLowerCase();
+      var table = null;
+      if(/font-family\s*:\s*['"]?(wingdings|webdings)/.test(st) || /mso-(ascii|hansi|char)-font-family\s*:\s*['"]?wingdings/.test(st)) table = WING;
+      else if(/font-family\s*:\s*['"]?symbol/.test(st) || /mso-(ascii|hansi)-font-family\s*:\s*['"]?symbol/.test(st)) table = SYMF;
+      if(!table) return;
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+      while((n = w.nextNode())) nodes.push(n);
+      nodes.forEach(function(t){
+        t.nodeValue = Array.from(t.nodeValue).map(function(ch){
+          var code = ch.charCodeAt(0);
+          if(code >= 0xF000 && code <= 0xF0FF) code &= 0xFF;
+          return table[code] || ch;
+        }).join('');
+      });
+    });
+  }
+
+  // Rumus yang sudah dirender di web (Gemini/ChatGPT/KaTeX/MathJax): ambil kode TeX aslinya, bukan teks ganda
+  function replaceRenderedMath(root){
+    var sel = '[data-math], .katex-display, .katex, math';
+    root.querySelectorAll(sel).forEach(function(el){
+      if(!root.contains(el)) return; // sudah ikut terganti bersama elemen induknya
+      var tex = el.getAttribute && el.getAttribute('data-math');
+      if(!tex){
+        var ann = el.querySelector && el.querySelector('annotation[encoding="application/x-tex"]');
+        if(ann) tex = ann.textContent;
+      }
+      var text;
+      if(tex) text = texToText(tex);
+      else {
+        var vis = el.querySelector && (el.querySelector('.katex-html') || el);
+        text = (vis ? vis.textContent : el.textContent || '').replace(/\s+/g, ' ').trim();
+      }
+      el.parentNode.replaceChild(document.createTextNode(text), el);
+    });
+  }
+
+  function fixTextNodes(root){
+    root.normalize();
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+    while((n = w.nextNode())) nodes.push(n);
+    nodes.forEach(function(t){ t.nodeValue = fixMathText(t.nodeValue); });
+  }
+
+  // dipakai juga untuk hasil parsing soal (teks, opsi, pernyataan, dst.)
+  function deepFixMath(v){
+    if(typeof v === 'string') return fixMathText(v);
+    if(Array.isArray(v)){ for(var i = 0; i < v.length; i++) v[i] = deepFixMath(v[i]); return v; }
+    if(v && typeof v === 'object'){
+      Object.keys(v).forEach(function(k){
+        if(k === 'gambar') return; // jangan sentuh data gambar (base64)
+        v[k] = deepFixMath(v[k]);
+      });
+    }
+    return v;
+  }
+
+  window.MathPaste = { texToText: texToText, fixMathText: fixMathText, fixSymbolFonts: fixSymbolFonts, replaceRenderedMath: replaceRenderedMath, fixTextNodes: fixTextNodes, deepFixMath: deepFixMath };
+
+  // Kolom isian biasa (textarea / input teks): tempel teks LaTeX -> otomatis jadi simbol biasa
+  document.addEventListener('paste', function(e){
+    var t = e.target;
+    if(!t || !(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|)$/.test(t.type || '')))) return;
+    var cd = e.clipboardData || window.clipboardData;
+    if(!cd) return;
+    var text = cd.getData('text/plain') || '';
+    var fixed = fixMathText(text);
+    if(fixed === text) return;
+    e.preventDefault();
+    var start = t.selectionStart, end = t.selectionEnd;
+    if(typeof t.setRangeText === 'function' && start != null){
+      t.setRangeText(fixed, start, end, 'end');
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+    } else {
+      document.execCommand('insertText', false, fixed);
+    }
+  }, true);
+})();
+</script>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -2173,6 +2399,7 @@ async function handleWordUpload(event){
       return;
     }
 
+    if(window.MathPaste) MathPaste.deepFixMath(questions);
     uploadParsed = {
       subjectId: mapelId,
       tingkat: tingkatVal,
@@ -2737,6 +2964,13 @@ function sanitizePastedHtml(html){
   const tmp = document.createElement('div');
   tmp.innerHTML = html;
 
+  // rumus: ambil kode TeX asli dari rumus yang sudah dirender, perbaiki karakter font Symbol/Wingdings
+  // (panah dari Word), sebelum atribut gaya dibuang
+  if(window.MathPaste){
+    MathPaste.replaceRenderedMath(tmp);
+    MathPaste.fixSymbolFonts(tmp);
+  }
+
   (function clean(node){
     Array.from(node.childNodes).forEach(child => {
       if(child.nodeType === 8){ node.removeChild(child); return; } // komentar (mis. cruft Word <!--[if ...]-->)
@@ -2757,6 +2991,9 @@ function sanitizePastedHtml(html){
     });
   })(tmp);
 
+  // teks LaTeX ($\sqrt{72}$, \rightarrow, dst.) -> simbol biasa
+  if(window.MathPaste) MathPaste.fixTextNodes(tmp);
+
   return tmp.innerHTML;
 }
 
@@ -2773,7 +3010,8 @@ function initPasteEditable(){
       const clean = sanitizePastedHtml(html);
       document.execCommand('insertHTML', false, clean);
     } else {
-      const text = cd.getData('text/plain') || '';
+      let text = cd.getData('text/plain') || '';
+      if(window.MathPaste) text = MathPaste.fixMathText(text);
       // pastikan tiap baris jadi blok tersendiri, supaya parser (yang membaca
       // per-paragraf) tetap bisa mendeteksi nomor soal & opsi per baris.
       const linesHtml = text.replace(/\r\n/g, '\n').split('\n')
@@ -2803,6 +3041,7 @@ function handlePasteDetect(){
   }
 
   const { questions, warnings } = parseQuestionsFromHtml(html);
+  if(window.MathPaste) MathPaste.deepFixMath(questions);
   if(questions.length === 0){
     statusEl.textContent = 'Tidak ada soal yang berhasil terdeteksi. Pastikan penomoran & opsi sesuai format di atas.';
     document.getElementById('bs-preview-card').style.display = 'none';
