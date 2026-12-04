@@ -3175,12 +3175,15 @@ async function saveDraftFromUpload(){
   cancelUpload();
   renderQuestionBank();
   renderReadyList();
-  document.querySelectorAll('.subtabs .subtab')[1].click();
+  const bankTab = document.querySelector(".subtabs button[onclick*=\"'sub-bank'\"]");
+  if(bankTab) showSubtab('sub-bank', bankTab);
   openEditor(newSet.id);
 }
 
 /* ---------- Buat soal manual (tanpa upload Word) ---------- */
+let creatingManual = false;
 async function createManualDraft(){
+  if(creatingManual) return;                       // cegah klik ganda (membuat paket dobel)
   const mapelId = document.getElementById('bs-mapel').value;
   if(!mapelId){
     alert('Pilih mata pelajaran terlebih dahulu.');
@@ -3192,23 +3195,38 @@ async function createManualDraft(){
     return;
   }
   const judul = document.getElementById('bs-judul').value.trim() || 'Paket soal tanpa judul';
-  const { data, error } = await sb.from('question_sets').insert({
-    subject_id: mapelId,
-    tingkat: tingkatVal,
-    judul,
-    status: 'draft',
-    soal: []
-  }).select().single();
-  if(error){ alert(error.message); return; }
-  const newSet = mapQuestionSet(data);
-  questionSets.push(newSet);
-  document.getElementById('bs-judul').value = '';
-  renderQuestionBank();
-  renderReadyList();
-  populateJadwalSetSelect();
-  document.querySelectorAll('.subtabs .subtab')[1].click();
-  openEditor(newSet.id);
-  addQuestion();
+  const btn = document.querySelector("button[onclick='createManualDraft()']");
+  const label = btn ? btn.innerHTML : '';
+  creatingManual = true;
+  if(btn){ btn.disabled = true; btn.textContent = 'Membuat paket…'; }   // umpan balik langsung saat diklik
+  try{
+    const res = await Promise.race([
+      sb.from('question_sets').insert({
+        subject_id: mapelId,
+        tingkat: tingkatVal,
+        judul,
+        status: 'draft',
+        soal: []
+      }).select().single(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('Server tidak merespons (20 detik). Periksa koneksi internet lalu coba lagi.')), 20000))
+    ]);
+    if(res.error) throw res.error;
+    const newSet = mapQuestionSet(res.data);
+    questionSets.push(newSet);
+    document.getElementById('bs-judul').value = '';
+    // kegagalan tampilan daftar tidak boleh menghalangi pembukaan editor
+    [renderQuestionBank, renderReadyList, populateJadwalSetSelect].forEach(fn => { try{ fn(); }catch(e){ console.error(e); } });
+    const bankTab = document.querySelector(".subtabs button[onclick*=\"'sub-bank'\"]");
+    if(bankTab) showSubtab('sub-bank', bankTab);
+    openEditor(newSet.id);
+    addQuestion();
+  }catch(e){
+    console.error('Buat soal manual gagal:', e);
+    alert('Gagal membuat paket soal: ' + ((e && e.message) ? e.message : e));
+  }finally{
+    creatingManual = false;
+    if(btn){ btn.disabled = false; btn.innerHTML = label; }
+  }
 }
 
 /* ============================================================
