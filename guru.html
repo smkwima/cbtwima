@@ -3160,6 +3160,8 @@ function cancelUpload(){
 async function saveDraftFromUpload(){
   if(!uploadParsed) return;
   const judul = document.getElementById('bs-judul').value.trim() || 'Paket soal tanpa judul';
+  try{ await moveImagesToStorage(uploadParsed.questions); }
+  catch(e){ alert('Gagal mengunggah gambar soal: ' + (e.message || e)); return; }
   const { data, error } = await sb.from('question_sets').insert({
     subject_id: uploadParsed.subjectId,
     tingkat: uploadParsed.tingkat,
@@ -3739,9 +3741,57 @@ function removeOption(qid, oid){
   renderEditorQuestions();
 }
 
+/* ===== Gambar soal -> Supabase Storage (bucket "soal-gambar") =====
+   Gambar dikompres (WebP, sisi terpanjang <= 1100px, target <= 250 KB), diunggah ke bucket,
+   lalu field gambar di soal diganti dengan URL publiknya. Jadi question_sets.soal hanya berisi teks + URL. */
+const IMG_BUCKET = 'soal-gambar';
+const IMG_MAX_BYTES = 250 * 1024;
+async function compressImageToWebp(blob){
+  const bmp = await createImageBitmap(blob);
+  let maxDim = 1100, q = 0.82, out = null;
+  for(let i = 0; i < 8; i++){
+    const sc = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * sc));
+    c.height = Math.max(1, Math.round(bmp.height * sc));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    out = await new Promise(r => c.toBlob(r, 'image/webp', q));
+    if(!out) throw new Error('Browser gagal memproses gambar.');
+    if(out.size <= IMG_MAX_BYTES) break;
+    if(q > 0.6) q -= 0.1; else maxDim = Math.round(maxDim * 0.8);
+  }
+  if(bmp.close) bmp.close();
+  if(out.size > IMG_MAX_BYTES * 1.2) throw new Error('Gambar terlalu rumit untuk dikecilkan di bawah ' + Math.round(IMG_MAX_BYTES/1024) + ' KB.');
+  return out;
+}
+async function uploadDataUrlImage(dataUrl){
+  const raw = await (await fetch(dataUrl)).blob();
+  const blob = await compressImageToWebp(raw);
+  const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  const hex = Array.from(new Uint8Array(hash)).slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+  const ext = blob.type === 'image/png' ? 'png' : 'webp';
+  const path = 'soal/' + hex + '.' + ext;          // nama dari isi gambar: gambar sama tidak diunggah dua kali
+  const { error } = await sb.storage.from(IMG_BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+  if(error && String(error.statusCode) !== '409' && !/already exists|duplicate/i.test(error.message || '')) throw error;
+  return sb.storage.from(IMG_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+async function moveImagesToStorage(questions){
+  const cache = new Map();
+  const conv = async v => {
+    if(typeof v !== 'string' || v.indexOf('data:image/') !== 0) return v;
+    if(!cache.has(v)) cache.set(v, await uploadDataUrlImage(v));
+    return cache.get(v);
+  };
+  for(const q of (questions || [])){
+    q.gambar = await conv(q.gambar);
+    for(const o of (q.opsi || [])) o.gambar = await conv(o.gambar);
+  }
+  return questions;
+}
+
 function readImageFile(file, cb){
-  if(file.size > 1024 * 1024){
-    alert('Ukuran gambar maksimal 1MB agar penyimpanan tidak penuh.');
+  if(file.size > 8 * 1024 * 1024){
+    alert('Ukuran gambar maksimal 8MB (akan dikecilkan otomatis saat disimpan).');
     return;
   }
   const reader = new FileReader();
@@ -3764,6 +3814,8 @@ async function saveEditor(){
   editingSet.judul = document.getElementById('ed-judul-input').value.trim() || 'Paket soal tanpa judul';
   editingSet.tingkat = document.getElementById('ed-tingkat-input').value || null;
   editingSet.updatedAt = Date.now();
+  try{ await moveImagesToStorage(editingSet.soal); renderEditorQuestions(); }
+  catch(e){ alert('Gagal mengunggah gambar soal: ' + (e.message || e)); return; }
   const { error } = await sb.from('question_sets')
     .update({ judul: editingSet.judul, tingkat: editingSet.tingkat, status: editingSet.status, soal: editingSet.soal })
     .eq('id', editingSetId);
