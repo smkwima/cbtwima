@@ -1481,7 +1481,7 @@ D. Medan
         </label>
         <label class="field" style="min-width:240px; flex:2; max-width:460px; margin:0;">
           <span>Ujian</span>
-          <select id="sub-jadwal" onchange="loadSubmitList()"></select>
+          <select id="sub-ujian" onchange="loadSubmitList()"></select>
         </label>
       </div>
 
@@ -4532,7 +4532,7 @@ function submitSchedulesForRoom(ruang){
 
 function onSubmitRoomChange(){
   const ruang = document.getElementById('sub-ruang').value;
-  const selJ = document.getElementById('sub-jadwal');
+  const selJ = document.getElementById('sub-ujian');
   if(!ruang){
     selJ.innerHTML = `<option value="">— Pilih ruang dulu —</option>`;
     loadSubmitList();
@@ -4555,7 +4555,7 @@ function onSubmitRoomChange(){
 let subReqNo = 0;
 async function loadSubmitList(){
   const ruang = document.getElementById('sub-ruang').value;
-  const jid = document.getElementById('sub-jadwal').value;
+  const jid = document.getElementById('sub-ujian').value;
   const wrap = document.getElementById('sub-list');
   const statsEl = document.getElementById('sub-stats');
   const btn = document.getElementById('sub-refresh-btn');
