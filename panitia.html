@@ -4937,5 +4937,90 @@
   init();
 </script>
 
+<!-- ============================================================
+     NAVIGASI MINI (Prev / Reload / Next) — khusus tampilan desktop
+     Dipakai di halaman guru (termasuk pengawas) & panitia. Tidak ada di siswa.
+     Prev/Next berpindah antar menu yang sudah dibuka; Reload memuat ulang halaman.
+     ============================================================ -->
+<style>
+  .mini-nav{ display:none; }
+  @media (min-width:1024px) and (hover:hover){
+    .mini-nav{
+      position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:60;
+      display:flex; align-items:center; gap:2px; padding:4px;
+      background:rgba(71,85,105,.82); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+      border-radius:999px; box-shadow:0 4px 14px rgba(15,23,42,.25);
+    }
+    .mini-nav button{
+      width:34px; height:30px; display:grid; place-items:center; padding:0; border:0; border-radius:999px;
+      background:transparent; color:#fff; cursor:pointer; transition:background .15s ease, opacity .15s ease;
+    }
+    .mini-nav button:hover:not(:disabled){ background:rgba(255,255,255,.18); }
+    .mini-nav button:disabled{ opacity:.35; cursor:default; }
+    .mini-nav svg{ width:16px; height:16px; }
+  }
+  @media print{ .mini-nav{ display:none !important; } }
+</style>
+<div class="mini-nav" id="miniNav" role="navigation" aria-label="Navigasi cepat">
+  <button type="button" id="miniNavPrev" title="Sebelumnya" aria-label="Sebelumnya" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+  </button>
+  <button type="button" id="miniNavReload" title="Muat ulang" aria-label="Muat ulang">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+  </button>
+  <button type="button" id="miniNavNext" title="Berikutnya" aria-label="Berikutnya" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
+</div>
+<script>
+(function(){
+  var orig = window.showPanel;
+  if(typeof orig !== 'function') return;
+  var prev = document.getElementById('miniNavPrev');
+  var next = document.getElementById('miniNavNext');
+  var reload = document.getElementById('miniNavReload');
+  var cur = 0, max = 0, restoring = false;
+
+  function activePanelId(){
+    var p = document.querySelector('.panel.active');
+    return p ? p.id : null;
+  }
+  function sync(){ prev.disabled = cur <= 0; next.disabled = cur >= max; }
+
+  // Pembungkus: setiap pindah menu dicatat di riwayat browser.
+  window.showPanel = function(id, el){
+    var r = orig.apply(this, arguments);
+    if(!restoring && id !== (history.state && history.state.panel)){
+      cur += 1; max = cur;
+      try{ history.pushState({ miniNav:1, panel:id, i:cur }, ''); }catch(e){}
+      sync();
+    }
+    return r;
+  };
+
+  function restore(st){
+    var id = st.panel;
+    var tab = document.querySelector('.tab[onclick*="\'' + id + '\'"]');
+    restoring = true;
+    try{ orig(id, tab); }catch(e){}
+    restoring = false;
+    cur = st.i; if(cur > max) max = cur;
+    sync();
+  }
+
+  window.addEventListener('popstate', function(ev){
+    var st = ev.state;
+    if(st && st.miniNav) restore(st);
+  });
+
+  try{ history.replaceState({ miniNav:1, panel:activePanelId(), i:0 }, ''); }catch(e){}
+
+  prev.addEventListener('click', function(){ if(cur > 0) history.back(); });
+  next.addEventListener('click', function(){ if(cur < max) history.forward(); });
+  reload.addEventListener('click', function(){ location.reload(); });
+  sync();
+})();
+</script>
+
 </body>
 </html>

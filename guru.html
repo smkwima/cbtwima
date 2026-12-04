@@ -578,122 +578,34 @@
   }
 
   /* ================================================================
-     MODAL: Pratinjau soal seperti tampilan siswa (menu Edit Soal).
-     Meniru gaya kartu soal di halaman siswa.html supaya guru bisa
-     melihat persis bagaimana siswa akan melihat soal ini — di-scope
-     di bawah #soalPreviewModal supaya tidak bentrok dengan gaya lain.
+     PRATINJAU SOAL SEPERTI SISWA — layar penuh berisi iframe yang memuat
+     CSS & susunan asli halaman ujian siswa (siswa.html).
   ================================================================ */
-  #soalPreviewModal{
-    position:fixed; inset:0; background:rgba(22,26,35,.55); display:none; align-items:flex-start; justify-content:center;
-    padding:24px 16px; z-index:200; overflow-y:auto; backdrop-filter:blur(2px);
+  #studentPreviewOverlay{ position:fixed; inset:0; z-index:200; display:none; background:#f4f6fb; }
+  #studentPreviewOverlay.open{ display:block; }
+  #studentPreviewOverlay iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; background:#f4f6fb; }
+  #studentPreviewOverlay .spo-bar{
+    position:absolute; bottom:14px; right:14px; z-index:2; display:flex; align-items:center; gap:8px;
+    background:rgba(15,23,42,.88); color:#fff; border-radius:999px; padding:5px 6px 5px 14px; font-size:12px; font-weight:600;
+    box-shadow:0 4px 14px rgba(15,23,42,.3);
   }
-  #soalPreviewModal.open{ display:flex; }
-  #soalPreviewModal .sp-card{
-    background:#f6f4ee; border-radius:16px; max-width:640px; width:100%; margin:auto auto;
-    padding:20px 22px 22px; box-shadow:0 20px 60px rgba(20,20,30,.3);
-    --sn-ink:#1c1b22; --sn-card:#ffffff; --sn-line:#e4e1d6; --sn-muted:#7b7768; --sn-t1:#2F6FED; --sn-t1-bg:#EAF1FE;
-    color:var(--sn-ink);
+  #studentPreviewOverlay .spo-bar button{
+    border:0; background:rgba(255,255,255,.18); color:#fff; border-radius:999px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer;
   }
-  #soalPreviewModal .sp-topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
-  #soalPreviewModal .sp-title{ font-weight:700; font-size:14.5px; }
-  #soalPreviewModal .sp-close{
-    border:1px solid var(--sn-line); background:#fff; color:var(--sn-muted); border-radius:99px; width:30px; height:30px;
-    display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; line-height:1; flex-shrink:0;
+  #studentPreviewOverlay .spo-bar button:hover{ background:rgba(255,255,255,.3); }
+  #studentPreviewOverlay .spo-loading{ position:absolute; inset:0; display:grid; place-items:center; color:#64748b; font-size:14px; }
+
+  /* Notifikasi simpan / tandai siap */
+  .app-toast{
+    position:fixed; top:18px; left:50%; transform:translate(-50%,-12px); z-index:300; opacity:0; pointer-events:none;
+    display:flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; font-size:13.5px; font-weight:600;
+    background:#065F46; color:#fff; box-shadow:0 10px 30px rgba(15,23,42,.25); transition:opacity .2s ease, transform .2s ease; max-width:90vw;
   }
-  #soalPreviewModal .sp-stage-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
-  #soalPreviewModal .qtype-pill{
-    font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
-    padding:5px 11px; border-radius:99px; font-weight:700; background:var(--sn-t1-bg); color:var(--sn-t1);
-  }
-  #soalPreviewModal .sp-stage-index{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--sn-muted); }
-  #soalPreviewModal .bacaan-group-label{
-    display:flex; align-items:center; gap:7px; font-family:'JetBrains Mono',monospace; font-size:11px;
-    font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--sn-muted); margin-bottom:8px;
-  }
-  #soalPreviewModal .bacaan-group-label::before{ content:''; width:7px; height:7px; border-radius:50%; background:var(--sn-t1); flex-shrink:0; }
-  #soalPreviewModal .bacaan-box{
-    background:var(--sn-card); border:1px solid var(--sn-line); border-left:5px solid var(--sn-t1); border-radius:10px;
-    padding:18px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.75; color:#33313c;
-    max-height:280px; overflow-y:auto; white-space:pre-line; text-align:justify;
-  }
-  #soalPreviewModal .question-card{ background:var(--sn-card); border:1px solid var(--sn-line); border-radius:12px; padding:20px 22px 22px; margin-bottom:16px; }
-  #soalPreviewModal .qmeta-row{ display:flex; align-items:center; justify-content:flex-end; margin-bottom:14px; }
-  #soalPreviewModal .qpoin-pill{ font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; color:var(--sn-muted); margin-right:auto; }
-  #soalPreviewModal .question-text{ font-size:15.5px; font-weight:600; line-height:1.55; padding-top:4px; white-space:pre-line; color:var(--sn-ink); }
-  #soalPreviewModal img.question-img{ max-width:100%; border-radius:10px; border:1px solid var(--sn-line); margin:0 0 14px 0; display:block; }
-  #soalPreviewModal .q-table-wrap{ overflow-x:auto; margin:0 0 14px 0; border:1px solid var(--sn-line); border-radius:10px; }
-  #soalPreviewModal table.q-table{ width:100%; border-collapse:collapse; font-size:13px; }
-  #soalPreviewModal table.q-table th, #soalPreviewModal table.q-table td{ border:1px solid var(--sn-line); padding:8px 12px; text-align:left; white-space:pre-line; }
-  #soalPreviewModal table.q-table thead th{ background:#faf9f5; font-weight:700; font-family:'JetBrains Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.03em; }
-  #soalPreviewModal .muted-note{ font-size:12px; color:var(--sn-muted); }
-  #soalPreviewModal .opt-choice{
-    display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1px solid var(--sn-line);
-    border-radius:9px; margin:0 0 9px 0; cursor:pointer; background:#fff; transition:background .15s ease, border-color .15s ease;
-  }
-  #soalPreviewModal .opt-choice:hover{ background:#faf9f5; }
-  #soalPreviewModal .opt-choice.selected{ background:var(--sn-t1-bg); border-color:var(--sn-t1); }
-  #soalPreviewModal .opt-text{ flex:1; font-size:14.5px; line-height:1.5; }
-  #soalPreviewModal .opt-choice img{ max-width:180px; border-radius:8px; margin-top:6px; display:block; }
-  #soalPreviewModal .bs-choice-row{ display:flex; gap:10px; margin:0 0 4px 0; }
-  #soalPreviewModal .bs-choice{
-    flex:1; text-align:center; padding:15px 10px; border:1px solid var(--sn-line); border-radius:9px; cursor:pointer;
-    font-size:14px; font-weight:700; color:var(--sn-muted); background:#fff; transition:all .15s ease;
-  }
-  #soalPreviewModal .bs-choice.selected{ border-color:var(--sn-t1); background:var(--sn-t1-bg); color:var(--sn-t1); }
-  #soalPreviewModal .bsg-table{ margin:0 0 4px 0; border:1px solid var(--sn-line); border-radius:9px; overflow:hidden; }
-  #soalPreviewModal .bsg-head-row, #soalPreviewModal .bsg-row{ display:flex; align-items:center; gap:8px; padding:10px 14px; }
-  #soalPreviewModal .bsg-head-row{
-    background:#faf9f5; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; color:var(--sn-muted);
-    text-transform:uppercase; letter-spacing:.03em;
-  }
-  #soalPreviewModal .bsg-row{ border-top:1px solid var(--sn-line); }
-  #soalPreviewModal .bsg-row:hover{ background:#faf9f5; }
-  #soalPreviewModal .bsg-pernyataan-text, #soalPreviewModal .bsg-head-pernyataan{ flex:1; font-size:13.5px; line-height:1.5; }
-  #soalPreviewModal .bsg-head-kat{ width:60px; text-align:center; flex-shrink:0; }
-  #soalPreviewModal .bsg-radios{ display:flex; gap:0; flex-shrink:0; }
-  #soalPreviewModal .bsg-radio{ width:60px; display:flex; justify-content:center; align-items:center; cursor:pointer; }
-  #soalPreviewModal .bsg-radio input{ width:17px; height:17px; accent-color:var(--sn-t1); cursor:pointer; }
-  /* ---------- Soal RB (klasifikasi 2-4 kolom): tabel rapi, kolom kategori lega ---------- */
-  #soalPreviewModal .rb-table{ margin:0 0 4px 0; border:1px solid var(--sn-line); border-radius:12px; overflow:hidden; background:#fff; }
-  #soalPreviewModal .rb-head, #soalPreviewModal .rb-row{ display:grid; grid-template-columns:minmax(0,1fr) repeat(var(--rb-n,2), minmax(84px,116px)); align-items:stretch; }
-  #soalPreviewModal .rb-cells{ display:contents; }
-  #soalPreviewModal .rb-head{ background:#f4f2ea; border-bottom:1px solid var(--sn-line); }
-  #soalPreviewModal .rb-head-pern{ padding:12px 16px; font-size:12px; font-weight:700; color:var(--sn-muted); display:flex; align-items:center; }
-  #soalPreviewModal .rb-head-kat{ padding:12px 8px; text-align:center; font-size:12.5px; font-weight:700; color:var(--sn-ink); border-left:1px solid var(--sn-line); display:flex; align-items:center; justify-content:center; line-height:1.3; overflow-wrap:anywhere; }
-  #soalPreviewModal .rb-row + .rb-row{ border-top:1px solid var(--sn-line); }
-  #soalPreviewModal .rb-row:nth-child(odd){ background:#fcfbf7; }
-  #soalPreviewModal .rb-pern{ padding:14px 16px; font-size:14px; line-height:1.6; display:flex; gap:8px; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
-  #soalPreviewModal .rb-no{ flex-shrink:0; font-weight:700; color:var(--sn-muted); }
-  #soalPreviewModal .rb-cell{ border-left:1px solid var(--sn-line); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:10px 6px; transition:background .12s ease; }
-  #soalPreviewModal .rb-cell:hover{ background:var(--sn-t1-bg); }
-  #soalPreviewModal .rb-cell input{ width:20px; height:20px; accent-color:var(--sn-t1); cursor:pointer; margin:0; }
-  #soalPreviewModal .rb-cell-label{ display:none; }
-  @media (max-width:560px){
-    #soalPreviewModal .rb-head{ display:none; }
-    #soalPreviewModal .rb-row{ display:block; padding:14px 14px 12px; }
-    #soalPreviewModal .rb-pern{ padding:0 0 10px; font-size:13.5px; }
-    #soalPreviewModal .rb-cells{ display:flex; flex-wrap:wrap; gap:8px; }
-    #soalPreviewModal .rb-cell{ flex:1 1 130px; border:1.5px solid var(--sn-line); border-radius:10px; padding:10px 12px; justify-content:flex-start; gap:10px; background:#fff; }
-    #soalPreviewModal .rb-cell-label{ display:inline; font-size:13.5px; font-weight:600; color:var(--sn-ink); line-height:1.3; overflow-wrap:anywhere; }
-    #soalPreviewModal .rb-cell:has(input:checked){ border-color:var(--sn-t1); background:var(--sn-t1-bg); }
-  }
-  #soalPreviewModal .essay-box{
-    width:100%; min-height:140px; border:1px solid var(--sn-line); border-radius:9px;
-    padding:13px 14px; font-family:inherit; font-size:14px; line-height:1.6; resize:vertical;
-  }
-  #soalPreviewModal .sp-nav-row{ display:flex; align-items:center; gap:8px; margin-top:6px; }
-  #soalPreviewModal .sp-navbtn{
-    background:#fff; color:var(--sn-t1); border:1.5px solid var(--sn-t1); padding:10px 14px;
-    border-radius:99px; font-size:13px; cursor:pointer; font-family:'Inter',sans-serif; font-weight:700;
-    transition:background .15s ease; flex:1 1 0; text-align:center; white-space:nowrap;
-  }
-  #soalPreviewModal .sp-navbtn:hover{ background:var(--sn-t1-bg); }
-  #soalPreviewModal .sp-navbtn:disabled{ opacity:.35; cursor:not-allowed; }
-  #soalPreviewModal .sp-hint{ font-size:11.5px; color:var(--sn-muted); text-align:center; margin-top:10px; }
-  @media (max-width:520px){
-    #soalPreviewModal{ padding:0; }
-    #soalPreviewModal .sp-card{ border-radius:0; min-height:100%; }
-  }
+  .app-toast.show{ opacity:1; transform:translate(-50%,0); }
+  .app-toast.info{ background:#334155; }
+  .app-toast.err{ background:#BE123C; }
+  .ed-save-note{ font-size:12.5px; font-weight:600; color:#059669; align-self:center; }
+  .ed-save-note.draft{ color:#64748B; }
 
   /* ================================================================
      PC / DESKTOP (Windows dkk): kanvas lebih lega, jarak lebih nyaman
@@ -1401,6 +1313,7 @@ D. Medan
             <button class="btn-secondary" onclick="backToBank()">← Kembali</button>
             <button class="btn-secondary" onclick="openStudentPreview()">👁 Pratinjau seperti siswa</button>
             <button class="btn-secondary" onclick="toggleSetStatus()" id="ed-status-btn">Tandai Siap</button>
+            <span class="ed-save-note" id="ed-save-note" style="display:none;"></span>
             <button class="btn-primary" onclick="saveEditor()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
               Simpan Perubahan
@@ -1774,32 +1687,13 @@ D. Medan
 </div>
 </div><!-- /.layout -->
 
-<!-- ============ MODAL: PRATINJAU SOAL SEPERTI TAMPILAN SISWA ============ -->
-<div id="soalPreviewModal">
-  <div class="sp-card">
-    <div class="sp-topbar">
-      <span class="sp-title">👁 Pratinjau — tampilan yang dilihat siswa</span>
-      <button type="button" class="sp-close" onclick="closeStudentPreview()" aria-label="Tutup pratinjau">✕</button>
-    </div>
-    <div class="sp-stage-head">
-      <span class="qtype-pill" id="sp-qtype">—</span>
-      <span class="sp-stage-index" id="sp-qnum">Soal 1 dari 0</span>
-    </div>
-    <div id="sp-bacaan"></div>
-    <div class="question-card">
-      <div class="qmeta-row"><span class="qpoin-pill" id="sp-qpoin"></span></div>
-      <div class="question-text" id="sp-question-text"></div>
-      <div id="sp-question-img"></div>
-      <div id="sp-question-table"></div>
-      <div id="sp-answer-area"></div>
-    </div>
-    <div class="sp-nav-row">
-      <button type="button" class="sp-navbtn" id="sp-prev" onclick="previewNav(-1)">← Sebelumnya</button>
-      <button type="button" class="sp-navbtn" id="sp-next" onclick="previewNav(1)">Selanjutnya →</button>
-    </div>
-    <div class="sp-hint">Pratinjau ini hanya tampilan — jawaban yang dipilih di sini tidak disimpan.</div>
-  </div>
+<!-- ============ PRATINJAU SOAL: SAMA PERSIS DENGAN TAMPILAN SISWA ============ -->
+<div id="studentPreviewOverlay">
+  <div class="spo-bar"><span>👁 Pratinjau tampilan siswa</span><button type="button" onclick="closeStudentPreview()">Tutup ✕</button></div>
+  <div class="spo-loading" id="spoLoading">Memuat tampilan siswa…</div>
+  <iframe id="studentPreviewFrame" title="Pratinjau soal seperti siswa"></iframe>
 </div>
+<div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
 
 <script>
 /* ---------- sidebar (menu samping) ---------- */
@@ -3292,6 +3186,7 @@ function openEditor(id){
   document.getElementById('bank-editor-view').style.display = 'block';
   document.getElementById('ed-judul-input').value = editingSet.judul;
   document.getElementById('ed-tingkat-input').value = editingSet.tingkat || '';
+  setSaveNote('');
   renderEditorMeta();
   renderEditorQuestions();
 }
@@ -3308,152 +3203,453 @@ function renderEditorMeta(){
   const btn = document.getElementById('ed-status-btn');
   btn.textContent = editingSet.status === 'siap' ? 'Kembalikan ke Draft' : 'Tandai Siap';
 }
-function toggleSetStatus(){
-  editingSet.status = editingSet.status === 'siap' ? 'draft' : 'siap';
+let __toastTimer = null;
+function showToast(msg, kind){
+  const el = document.getElementById('appToast');
+  if(!el) return;
+  el.textContent = msg;
+  el.className = 'app-toast ' + (kind || '') + ' show';
+  clearTimeout(__toastTimer);
+  __toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function setSaveNote(text, isDraft){
+  const el = document.getElementById('ed-save-note');
+  if(!el) return;
+  el.textContent = text;
+  el.classList.toggle('draft', !!isDraft);
+  el.style.display = text ? '' : 'none';
+}
+function nowHHMM(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+async function toggleSetStatus(){
+  const before = editingSet.status;
+  const after = before === 'siap' ? 'draft' : 'siap';
+  editingSet.status = after;
   renderEditorMeta();
+  const btn = document.getElementById('ed-status-btn');
+  if(btn) btn.disabled = true;
+  // status langsung disimpan sendiri (tidak menunggu tombol Simpan Perubahan)
+  const { error } = await sb.from('question_sets').update({ status: after }).eq('id', editingSetId);
+  if(btn) btn.disabled = false;
+  if(error){
+    editingSet.status = before;
+    renderEditorMeta();
+    showToast('Gagal mengubah status: ' + error.message, 'err');
+    return;
+  }
+  const idx = questionSets.findIndex(qs => qs.id === editingSetId);
+  if(idx > -1) questionSets[idx].status = after;
+  renderQuestionBank();
+  renderReadyList();
+  populateJadwalSetSelect();
+  if(typeof renderHomeStats === 'function') renderHomeStats();
+  if(after === 'siap'){
+    showToast('✓ Soal ditandai siap', '');
+    setSaveNote('✓ Soal ditandai siap');
+  } else {
+    showToast('Soal dikembalikan ke draft', 'info');
+    setSaveNote('Soal dikembalikan ke draft', true);
+  }
 }
 
-/* ============================================================
-   PRATINJAU SOAL SEPERTI TAMPILAN SISWA (menu Edit Soal)
-   Meniru layout & gaya kartu soal di siswa.html (renderQuestion /
-   renderAnswerArea) supaya guru bisa mengecek persis bagaimana
-   soal ini akan terlihat saat dibuka siswa — termasuk bacaan,
-   gambar, tabel, dan area jawaban per jenis soal. Jawaban yang
-   dipilih di pratinjau ini hanya tersimpan di memori sementara
-   (previewAnswers), tidak pernah dikirim/disimpan ke database.
-============================================================ */
-let previewIndex = 0;
-let previewAnswers = {};
 
-function openStudentPreview(){
+/* Skrip yang berjalan DI DALAM iframe pratinjau (di-serialisasi lewat toString).
+   Fungsi render diambil apa adanya dari siswa.html agar tampilannya identik. */
+function __spFrameMain(DATA){
+  let fontLevel = 3;
+  const FONT_SCALES = [0.85, 0.925, 1, 1.1, 1.2];
+  const TYPE_LABEL = { pg: 'Pilihan Ganda', pgk: 'PG Kompleks', bs: 'Benar/Salah', bsg: 'Pernyataan Ganda', rb: 'Radio Button', essay: 'Esai' };
+  const liveExam = {
+    currentIndex: 0,
+    questionSet: { judul: DATA.judul, soal: DATA.soal },
+    attempt: { urutanSoal: DATA.soal.map(q => q.id), urutanOpsi: {}, jawaban: {}, ragu: {} }
+  };
+  function decodeEntities(str){
+    let s = String(str);
+    for(let n = 0; n < 2 && s.indexOf('&') !== -1; n++){
+      const t = s.replace(/&(quot|apos|amp|lt|gt|nbsp|#\d{1,7}|#[xX][0-9a-fA-F]{1,6});/g, (m, e) => {
+        switch(e){
+          case 'quot': return '"'; case 'apos': return "'"; case 'amp': return '&';
+          case 'lt': return '<'; case 'gt': return '>'; case 'nbsp': return '\u00A0';
+        }
+        const c = (e.charAt(1) === 'x' || e.charAt(1) === 'X') ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        return (c > 0 && c <= 0x10FFFF && !(c >= 0xD800 && c <= 0xDFFF)) ? String.fromCodePoint(c) : m;
+      });
+      if(t === s) break;
+      s = t;
+    }
+    return s;
+  }
+  function escapeHtml(str){ return decodeEntities(str).replace(/[&<>\"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[m])); }
+  function renderTabelHtml(tabel){
+    if(!tabel || !tabel.rows || !tabel.rows.length) return '';
+    const rows = tabel.rows;
+    const bodyRows = tabel.header ? rows.slice(1) : rows;
+    const headRow = tabel.header ? rows[0] : null;
+    return `<div class="q-table-wrap">
+      <table class="q-table">
+        ${headRow ? `<thead><tr>${headRow.map(c => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>` : ''}
+        <tbody>${bodyRows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+  }
+  function isAnswered(q, attempt){
+    const a = attempt.jawaban[q.id];
+    if(q.type === 'essay') return typeof a === 'string' && a.trim().length > 0;
+    if(q.type === 'pgk') return Array.isArray(a) && a.length > 0;
+    if(q.type === 'bs') return a === 0 || a === 1;
+    if(q.type === 'bsg'){
+      const pernyataan = Array.isArray(q.pernyataan) ? q.pernyataan : [];
+      if(pernyataan.length === 0) return false;
+      const ans = (a && typeof a === 'object') ? a : {};
+      return pernyataan.every(p => ans[p.id] === 0 || ans[p.id] === 1);
+    }
+    if(q.type === 'rb'){
+      const pernyataan = Array.isArray(q.pernyataan) ? q.pernyataan : [];
+      if(pernyataan.length === 0) return false;
+      const ans = (a && typeof a === 'object') ? a : {};
+      return pernyataan.every(p => Number.isInteger(ans[p.id]));
+    }
+    return a !== undefined && a !== null && a !== '';
+  }
+  function statusOf(q, attempt){
+    if(attempt.ragu[q.id]) return 'doubt';
+    return isAnswered(q, attempt) ? 'done' : 'empty';
+  }
+
+  /* Jika beberapa soal berurutan berbagi teks bacaan yang sama (soal kelompok bacaan),
+     tampilkan label kecil "Soal No. X-Y" di atas kotak bacaan — mengikuti urutan tampil
+     siswa saat ini (bisa berbeda per siswa jika soal diacak). */
+  function bacaanGroupLabelHtml(currentIndex){
+    const { attempt, questionSet } = liveExam;
+    const order = attempt.urutanSoal;
+    const qAt = i => questionSet.soal.find(x => x.id === order[i]);
+    const teks = qAt(currentIndex).bacaan;
+    let start = currentIndex, end = currentIndex;
+    while(start > 0 && qAt(start - 1) && qAt(start - 1).bacaan === teks) start--;
+    while(end < order.length - 1 && qAt(end + 1) && qAt(end + 1).bacaan === teks) end++;
+    if(start === end) return '';
+    return `<div class="bacaan-group-label">Soal No. ${start + 1}–${end + 1}</div>`;
+  }
+  function currentQuestion(){
+    const { questionSet, attempt, currentIndex } = liveExam;
+    return questionSet.soal.find(q => q.id === attempt.urutanSoal[currentIndex]);
+  }
+  function renderQnav(){
+    const { attempt } = liveExam;
+    document.getElementById('ev-qnav').innerHTML = attempt.urutanSoal.map((qid, i) => {
+      const q = liveExam.questionSet.soal.find(x => x.id === qid);
+      const st = statusOf(q, attempt);
+      const cls = [st, i === liveExam.currentIndex ? 'current' : ''].filter(Boolean).join(' ');
+      return `<button class="navcell ${cls}" onclick="jumpTo(${i})">${i+1}</button>`;
+    }).join('');
+  }
+  function counts(){
+    const { attempt, questionSet } = liveExam;
+    let done=0, doubt=0, empty=0;
+    attempt.urutanSoal.forEach(qid => {
+      const q = questionSet.soal.find(x => x.id === qid);
+      const st = statusOf(q, attempt);
+      if(st === 'doubt') doubt++; else if(st === 'done') done++; else empty++;
+    });
+    return { done, doubt, empty };
+  }
+  function renderQuestion(){
+    const { attempt, currentIndex } = liveExam;
+    const q = currentQuestion();
+    const total = attempt.urutanSoal.length;
+    document.getElementById('ev-qnum').textContent = `Soal ${currentIndex + 1} dari ${total}`;
+    document.getElementById('ev-qtype').textContent = TYPE_LABEL[q.type] || q.type;
+    document.getElementById('ev-qpoin').textContent = `${q.poin} poin`;
+    document.getElementById('ev-bacaan').innerHTML = q.bacaan ? `${bacaanGroupLabelHtml(currentIndex)}<div class="bacaan-box">${escapeHtml(q.bacaan)}</div>` : '';
+    document.getElementById('ev-question-text').innerHTML = escapeHtml(q.teks);
+    document.getElementById('ev-question-img').innerHTML = q.gambar ? `<img class="question-img" src="${q.gambar}" alt="">` : '';
+    document.getElementById('ev-question-table').innerHTML = renderTabelHtml(q.tabel);
+    const doubtBtn = document.getElementById('ev-doubt-btn');
+    const isDoubt = !!attempt.ragu[q.id];
+    doubtBtn.classList.toggle('active', isDoubt);
+    doubtBtn.innerHTML = isDoubt ? '★ Ragu-ragu' : '☆ Ragu-ragu';
+    document.getElementById('ev-answer-area').innerHTML = renderAnswerArea(q, attempt);
+    if(q.type === 'essay'){
+      const box = document.getElementById('essayInput');
+      if(box) box.addEventListener('input', () => setAnswerEssay(q.id, box.value));
+    }
+    document.getElementById('ev-prev').disabled = currentIndex === 0;
+    document.getElementById('ev-prev').style.visibility = currentIndex === 0 ? 'hidden' : 'visible';
+    const isLastQuestion = currentIndex === total - 1;
+    document.getElementById('ev-next').style.display = isLastQuestion ? 'none' : '';
+    document.getElementById('ev-finish-btn').style.display = isLastQuestion ? '' : 'none';
+    const c = counts();
+    document.getElementById('ev-progress').textContent = `${c.done} terjawab · ${c.doubt} ragu · ${c.empty} kosong dari ${total} soal`;
+    const pct = total > 0 ? Math.round((c.done / total) * 100) : 0;
+    document.getElementById('ev-progress-fill').style.width = pct + '%';
+    document.getElementById('ev-progress-label').textContent = `${c.done}/${total} terjawab`;
+  }
+  function renderAnswerArea(q, attempt){
+    const optOrder = attempt.urutanOpsi[q.id] || q.opsi.map(o=>o.id);
+    if(q.type === 'pg'){
+      const selected = attempt.jawaban[q.id];
+      return `<div class="muted-note" style="margin-bottom:8px;">Pilih salah satu jawaban yang benar.</div>` +
+        optOrder.map((oid, i) => {
+        const o = q.opsi.find(x => x.id === oid);
+        if(!o) return '';
+        return `<label class="opt-choice ${selected === oid ? 'selected' : ''}" onclick="setAnswerPG('${q.id}','${oid}')">
+          <span class="opt-text">${escapeHtml(o.teks)}${o.gambar ? `<br><img src="${o.gambar}" alt="">` : ''}</span>
+        </label>`;
+      }).join('');
+    }
+    if(q.type === 'pgk'){
+      const selected = Array.isArray(attempt.jawaban[q.id]) ? attempt.jawaban[q.id] : [];
+      return `<div class="muted-note" style="margin-bottom:8px;">Pilih semua jawaban yang benar (boleh lebih dari satu).</div>` +
+        optOrder.map((oid, i) => {
+          const o = q.opsi.find(x => x.id === oid);
+          if(!o) return '';
+          const isSel = selected.includes(oid);
+          return `<label class="opt-choice ${isSel ? 'selected' : ''}" onclick="toggleAnswerPGK('${q.id}','${oid}')">
+            <span class="opt-text">${escapeHtml(o.teks)}${o.gambar ? `<br><img src="${o.gambar}" alt="">` : ''}</span>
+          </label>`;
+        }).join('');
+    }
+    if(q.type === 'bs'){
+      const kat = q.kategori && q.kategori.length === 2 ? q.kategori : ['Benar','Salah'];
+      const selected = attempt.jawaban[q.id];
+      return `<div class="bs-choice-row">
+        ${kat.map((label, i) => `<div class="bs-choice ${selected === i ? 'selected' : ''}" onclick="setAnswerBS('${q.id}', ${i})">${escapeHtml(label)}</div>`).join('')}
+      </div>`;
+    }
+    if(q.type === 'bsg'){
+      const kat = q.kategori && q.kategori.length === 2 ? q.kategori : ['Benar','Salah'];
+      const pernyataan = Array.isArray(q.pernyataan) ? q.pernyataan : [];
+      const ans = (attempt.jawaban[q.id] && typeof attempt.jawaban[q.id] === 'object') ? attempt.jawaban[q.id] : {};
+      return `<div class="bsg-table">
+        <div class="bsg-head-row">
+          <span class="bsg-head-pernyataan">Pernyataan</span>
+          ${kat.map(label => `<span class="bsg-head-kat">${escapeHtml(label)}</span>`).join('')}
+        </div>
+        ${pernyataan.map((p, i) => {
+          const chosen = ans[p.id];
+          return `<div class="bsg-row">
+            <span class="bsg-pernyataan-text">${i+1}. ${escapeHtml(p.teks)}</span>
+            <span class="bsg-radios">
+              ${kat.map((label, ki) => `<label class="bsg-radio" title="${escapeHtml(label)}">
+                <input type="radio" name="bsg-${q.id}-${p.id}" ${chosen === ki ? 'checked' : ''} onchange="setAnswerBSG('${q.id}','${p.id}', ${ki})">
+              </label>`).join('')}
+            </span>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+    if(q.type === 'rb'){
+      const kat = Array.isArray(q.kategori) && q.kategori.length >= 2 ? q.kategori : ['Kolom 1','Kolom 2'];
+      const pernyataan = Array.isArray(q.pernyataan) ? q.pernyataan : [];
+      const ans = (attempt.jawaban[q.id] && typeof attempt.jawaban[q.id] === 'object') ? attempt.jawaban[q.id] : {};
+      return `<div class="muted-note" style="margin-bottom:8px;">Tandai satu kategori yang benar untuk setiap pernyataan.</div>
+      <div class="rb-table" style="--rb-n:${kat.length}">
+        <div class="rb-head">
+          <span class="rb-head-pern">Pernyataan</span>
+          ${kat.map(label => `<span class="rb-head-kat">${escapeHtml(label)}</span>`).join('')}
+        </div>
+        ${pernyataan.map((p, i) => {
+          const chosen = ans[p.id];
+          return `<div class="rb-row">
+            <span class="rb-pern"><span class="rb-no">${i + 1}.</span><span>${escapeHtml(p.teks || '')}</span></span>
+            <span class="rb-cells">
+              ${kat.map((label, ki) => `<label class="rb-cell" title="${escapeHtml(label)}">
+                <input type="radio" name="bsg-${q.id}-${p.id}" ${chosen === ki ? 'checked' : ''} onchange="setAnswerBSG('${q.id}','${p.id}', ${ki})">
+                <span class="rb-cell-label">${escapeHtml(label)}</span>
+              </label>`).join('')}
+            </span>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+    // essay
+    const val = typeof attempt.jawaban[q.id] === 'string' ? attempt.jawaban[q.id] : '';
+    return `<textarea id="essayInput" class="essay-box" placeholder="Tulis jawabanmu di sini…">${escapeHtml(val)}</textarea>`;
+  }
+  function refresh(){ renderQnav(); renderQuestion(); }
+  function setAnswerPG(qid, oid){ liveExam.attempt.jawaban[qid] = oid; refresh(); }
+  function toggleAnswerPGK(qid, oid){
+    const cur = Array.isArray(liveExam.attempt.jawaban[qid]) ? liveExam.attempt.jawaban[qid] : [];
+    liveExam.attempt.jawaban[qid] = cur.includes(oid) ? cur.filter(x => x !== oid) : [...cur, oid];
+    refresh();
+  }
+  function setAnswerBS(qid, idx){ liveExam.attempt.jawaban[qid] = idx; refresh(); }
+  function setAnswerBSG(qid, pid, idx){
+    const cur = (liveExam.attempt.jawaban[qid] && typeof liveExam.attempt.jawaban[qid] === 'object') ? liveExam.attempt.jawaban[qid] : {};
+    cur[pid] = idx; liveExam.attempt.jawaban[qid] = cur; refresh();
+  }
+  function setAnswerEssay(qid, val){ liveExam.attempt.jawaban[qid] = val; renderQnav(); }
+  function toggleDoubt(){
+    const q = currentQuestion();
+    liveExam.attempt.ragu[q.id] = !liveExam.attempt.ragu[q.id];
+    refresh();
+  }
+  function navQuestion(delta){
+    const max = liveExam.attempt.urutanSoal.length - 1;
+    liveExam.currentIndex = Math.min(max, Math.max(0, liveExam.currentIndex + delta));
+    refresh();
+  }
+  function jumpTo(i){
+    liveExam.currentIndex = i; refresh();
+    document.getElementById('navpanel').classList.remove('open');
+  }
+  function openSubmitModal(){
+    alert('Ini hanya pratinjau — tidak ada jawaban yang dikumpulkan atau disimpan.');
+  }
+  function toggleHeaderCompact(){
+    document.body.classList.toggle('compact-exam');
+    window.scrollTo({ top:0 });
+    repositionPinnedCard();
+  }
+  function resetHeaderCompact(){
+    document.body.classList.remove('compact-exam');
+  }
+
+  /* ---------- sematkan (pin) soal agar tetap terlihat saat menggulir ---------- */
+  function togglePinQuestion(){
+    const card = document.getElementById('ev-question-card');
+    if(!card) return;
+    if(card.classList.contains('pinned')) unpinQuestionCard();
+    else pinQuestionCard();
+  }
+  function pinQuestionCard(){
+    const card = document.getElementById('ev-question-card');
+    const pinBtn = document.getElementById('ev-pin-btn');
+    if(!card || card.classList.contains('pinned')) return;
+
+    const rect = card.getBoundingClientRect();
+    const placeholder = document.createElement('div');
+    placeholder.id = 'ev-pin-placeholder';
+    placeholder.className = 'pin-placeholder';
+    placeholder.style.height = rect.height + 'px';
+    card.parentNode.insertBefore(placeholder, card);
+
+    card.classList.add('pinned');
+    card.style.position = 'fixed';
+    card.style.left = '0px';
+    card.style.right = '0px';
+    card.style.width = '100%';
+    card.style.overflowY = 'auto';
+    card.style.zIndex = '32';
+
+    if(pinBtn){ pinBtn.classList.add('active'); pinBtn.innerHTML = '📌 Disematkan'; }
+    document.getElementById('examSuite').classList.add('passage-pinned');
+    document.body.classList.add('passage-pinned-body');
+    repositionPinnedCard();
+  }function unpinQuestionCard(){
+    document.body.classList.remove('passage-pinned-body');
+    const card = document.getElementById('ev-question-card');
+    const pinBtn = document.getElementById('ev-pin-btn');
+    if(!card) return;
+    card.classList.remove('pinned');
+    card.style.position = '';
+    card.style.top = '';
+    card.style.bottom = '';
+    card.style.left = '';
+    card.style.right = '';
+    card.style.width = '';
+    card.style.maxHeight = '';
+    card.style.overflowY = '';
+    card.style.zIndex = '';
+    const placeholder = document.getElementById('ev-pin-placeholder');
+    if(placeholder) placeholder.remove();
+    if(pinBtn){ pinBtn.classList.remove('active'); pinBtn.innerHTML = '📌 Sematkan'; }
+    document.getElementById('examSuite').classList.remove('passage-pinned');
+  }
+  function repositionPinnedCard(){
+    const card = document.getElementById('ev-question-card');
+    if(!card || !card.classList.contains('pinned')) return;
+    // Kartu disematkan selebar layar (rata kiri-kanan-bawah), bukan mengikuti lebar kolom soal
+    card.style.left = '0px';
+    card.style.right = '0px';
+    card.style.width = '100%';
+    // Soal + opsi (termasuk navigasi di bawahnya, karena kini satu kartu yang sama)
+    // disematkan mulai dari TENGAH layar dan menempel RATA sampai ke tepi bawah layar
+    // (sudut bawah kartu memang siku, bukan melengkung, supaya menyatu dengan tepi) —
+    // posisi kiri/lebar tetap mengikuti kolom soal, bukan berpindah ke tengah horizontal.
+    card.style.top = '50vh';
+    card.style.bottom = '0px';
+    card.style.maxHeight = '';
+  }
+  window.addEventListener('resize', repositionPinnedCard);
+
+  /* ---------- ukuran font ---------- */
+  function toggleFontMenu(){ document.getElementById('fontSizeMenu').classList.toggle('hidden'); }
+  function setFontLevel(level){
+    fontLevel = level;
+    document.getElementById('examSuite').style.setProperty('--fscale', FONT_SCALES[level-1]);
+    document.querySelectorAll('.fontsize-opt').forEach(b => b.classList.toggle('active', parseInt(b.dataset.level,10) === level));
+    document.getElementById('fontSizeMenu').classList.add('hidden');
+  }
+  document.addEventListener('click', () => {
+    const m = document.getElementById('fontSizeMenu');
+    if(m) m.classList.add('hidden');
+  });
+  Object.assign(window, { setAnswerPG, toggleAnswerPGK, setAnswerBS, setAnswerBSG, setAnswerEssay, toggleDoubt,
+    navQuestion, jumpTo, openSubmitModal, toggleHeaderCompact, togglePinQuestion, toggleFontMenu, setFontLevel });
+
+  document.getElementById('ev-title').textContent = DATA.judul;
+  document.getElementById('ev-sub').textContent = DATA.mapel + ' · PRATINJAU';
+  document.getElementById('ev-timer').textContent = '--:--';
+  document.getElementById('navToggleBtn').onclick = () => document.getElementById('navpanel').classList.toggle('open');
+  setFontLevel(fontLevel);
+  refresh();
+}
+
+let __siswaCssCache = null;
+async function getSiswaCss(){
+  if(__siswaCssCache) return __siswaCssCache;
+  const res = await fetch('siswa.html', { cache: 'no-cache' });
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  const html = await res.text();
+  const m = html.match(/<style>([\s\S]*?)<\/style>/);
+  if(!m) throw new Error('CSS siswa tidak ditemukan');
+  __siswaCssCache = m[1];
+  return __siswaCssCache;
+}
+const SP_EXAM_MARKUP = "  <div id=\"examView\" class=\"locked\">\n    <div class=\"sn-progress-shell\">\n      <div class=\"sn-progress-inner\">\n        <div class=\"sn-exam-title-wrap\">\n          <div class=\"sn-exam-title\" id=\"ev-title\">—</div>\n          <div class=\"sn-exam-meta\">\n            <div class=\"sn-exam-sub\" id=\"ev-sub\">—</div>\n            <div class=\"save-status ok\" id=\"saveStatus\"><span id=\"saveStatusText\">✓ Jawaban tersimpan otomatis</span><button type=\"button\" id=\"saveRetryBtn\" style=\"display:none;\" onclick=\"manualSaveRetry()\">Simpan Ulang</button></div>\n          </div>\n        </div>\n        <div class=\"timer\" id=\"ev-timer\">--:--</div>\n        <div class=\"sn-progress-track\"><div class=\"sn-progress-fill\" id=\"ev-progress-fill\"></div></div>\n        <div class=\"sn-progress-label\" id=\"ev-progress-label\">0/0 terjawab</div>\n        <button type=\"button\" class=\"icon-toggle\" id=\"navToggleBtn\">☰ <span class=\"btn-label\">Nomor Soal</span></button>\n        <div class=\"fontsize-wrap\">\n          <button type=\"button\" class=\"icon-toggle\" id=\"fontSizeBtn\" onclick=\"event.stopPropagation(); toggleFontMenu()\" title=\"Ukuran teks bacaan/referensi\">Aa</button>\n          <div class=\"fontsize-menu hidden\" id=\"fontSizeMenu\">\n            <button type=\"button\" class=\"fontsize-opt\" data-level=\"1\" onclick=\"setFontLevel(1)\">A</button>\n            <button type=\"button\" class=\"fontsize-opt\" data-level=\"2\" onclick=\"setFontLevel(2)\">A</button>\n            <button type=\"button\" class=\"fontsize-opt\" data-level=\"3\" onclick=\"setFontLevel(3)\">A</button>\n            <button type=\"button\" class=\"fontsize-opt\" data-level=\"4\" onclick=\"setFontLevel(4)\">A</button>\n            <button type=\"button\" class=\"fontsize-opt\" data-level=\"5\" onclick=\"setFontLevel(5)\">A</button>\n          </div>\n        </div>\n        <button type=\"button\" class=\"hide-header-btn\" id=\"hideHeaderBtn\" onclick=\"toggleHeaderCompact()\" title=\"Sembunyikan header agar teks bacaan lebih luas\">\n          <svg id=\"hideHeaderIcon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 15V9a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2Z\"/><path d=\"M12 3v4M12 17v4\"/></svg>\n          <span id=\"hideHeaderLabel\">Ciutkan</span>\n        </button>\n      </div>\n      <div id=\"navpanel\">\n        <div class=\"legend\">\n          <span><span class=\"dot done\"></span>Terjawab</span>\n          <span><span class=\"dot doubt\"></span>Ragu-ragu</span>\n          <span><span class=\"dot empty\"></span>Kosong</span>\n        </div>\n        <div class=\"navgrid\" id=\"ev-qnav\"></div>\n        <button type=\"button\" class=\"nav-submit-btn\" onclick=\"openSubmitModal()\">Kumpulkan Ujian</button>\n      </div>\n    </div>\n\n    <button type=\"button\" class=\"show-header-fab\" id=\"showHeaderFab\" onclick=\"toggleHeaderCompact()\" title=\"Tampilkan kembali header ujian\">\n      <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>\n      <span>Tampilkan</span>\n    </button>\n\n    <div class=\"sn-stage-head\">\n      <span class=\"qtype-pill\" id=\"ev-qtype\">—</span>\n      <span class=\"sn-stage-index\" id=\"ev-qnum\">Soal 1 dari 0</span>\n    </div>\n\n    <div id=\"ev-bacaan\"></div>\n\n    <div class=\"question-card\" id=\"ev-question-card\">\n      <div class=\"sn-q-top\">\n        <div class=\"question-text\" id=\"ev-question-text\"></div>\n      </div>\n      <div id=\"ev-question-img\"></div>\n      <div id=\"ev-question-table\"></div>\n      <div class=\"qmeta-row\">\n        <span class=\"qpoin-pill\" id=\"ev-qpoin\"></span>\n        <button type=\"button\" class=\"doubt-btn\" id=\"ev-doubt-btn\" onclick=\"toggleDoubt()\">☆ Ragu-ragu</button>\n        <button type=\"button\" class=\"pin-btn\" id=\"ev-pin-btn\" onclick=\"togglePinQuestion()\" title=\"Sematkan soal agar tetap terlihat di layar saat menggulir\">📌 Sematkan</button>\n      </div>\n      <div id=\"ev-answer-area\"></div>\n\n      <div class=\"sn-nav-row\">\n        <button class=\"sn-navbtn\" id=\"ev-prev\" onclick=\"navQuestion(-1)\">← Sebelumnya</button>\n        <button class=\"sn-navbtn\" id=\"ev-next\" onclick=\"navQuestion(1)\">Selanjutnya →</button>\n        <button class=\"sn-navbtn sn-finish\" id=\"ev-finish-btn\" onclick=\"openSubmitModal()\">Kumpulkan</button>\n      </div>\n    </div>\n\n    <div id=\"ev-progress-wrap\" style=\"text-align:center; margin:16px 0 4px;\">\n      <div class=\"muted-note\" id=\"ev-progress\"></div>\n    </div>\n  </div>";
+
+async function openStudentPreview(){
   if(!editingSet || !editingSet.soal.length){
     alert('Belum ada soal untuk dipratinjau. Tambahkan soal terlebih dahulu.');
     return;
   }
   editingSet.soal.forEach(normalizeQuestion);
-  previewIndex = 0;
-  previewAnswers = {};
-  document.getElementById('soalPreviewModal').classList.add('open');
-  renderPreviewQuestion();
+  const overlay = document.getElementById('studentPreviewOverlay');
+  const frame = document.getElementById('studentPreviewFrame');
+  const loading = document.getElementById('spoLoading');
+  loading.style.display = 'grid'; frame.style.visibility = 'hidden';
+  overlay.classList.add('open');
+  let css;
+  try{ css = await getSiswaCss(); }
+  catch(e){
+    overlay.classList.remove('open');
+    alert('Tidak bisa memuat tampilan siswa untuk pratinjau (' + (e.message || e) + '). Pastikan siswa.html ada di folder yang sama.');
+    return;
+  }
+  const subj = subjects.find(s => s.id === editingSet.subjectId);
+  const data = {
+    judul: document.getElementById('ed-judul-input').value.trim() || editingSet.judul || 'Paket soal',
+    mapel: subj ? subj.nama : '',
+    soal: JSON.parse(JSON.stringify(editingSet.soal))
+  };
+  const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
+  const doc = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css +
+    '</style></head><body class="exam-active"><div class="shell"><div id="examSuite">' + SP_EXAM_MARKUP.replace('<div id="examView" class="locked">', '<div id="examView" class="locked" style="display:block">') +
+    '</div></div><scr' + 'ipt>(' + __spFrameMain.toString() + ')(' + json + ');</scr' + 'ipt></body></html>';
+  frame.onload = () => { loading.style.display = 'none'; frame.style.visibility = 'visible'; };
+  frame.srcdoc = doc;
 }
 function closeStudentPreview(){
-  document.getElementById('soalPreviewModal').classList.remove('open');
+  document.getElementById('studentPreviewOverlay').classList.remove('open');
+  document.getElementById('studentPreviewFrame').srcdoc = '';
 }
-function previewNav(dir){
-  const total = editingSet.soal.length;
-  previewIndex = Math.min(total - 1, Math.max(0, previewIndex + dir));
-  renderPreviewQuestion();
-}
-function previewBacaanGroupLabel(){
-  const soal = editingSet.soal;
-  const teks = soal[previewIndex].bacaan;
-  if(!teks) return '';
-  let start = previewIndex, end = previewIndex;
-  while(start > 0 && soal[start - 1].bacaan === teks) start--;
-  while(end < soal.length - 1 && soal[end + 1].bacaan === teks) end++;
-  if(start === end) return '';
-  return `<div class="bacaan-group-label">Soal No. ${start + 1}–${end + 1}</div>`;
-}
-function renderPreviewQuestion(){
-  const q = editingSet.soal[previewIndex];
-  const total = editingSet.soal.length;
-  document.getElementById('sp-qnum').textContent = `Soal ${previewIndex + 1} dari ${total}`;
-  document.getElementById('sp-qtype').textContent = TYPE_LABEL[q.type] || q.type;
-  document.getElementById('sp-qpoin').textContent = `${q.poin} poin`;
-  document.getElementById('sp-bacaan').innerHTML = q.bacaan ? `${previewBacaanGroupLabel()}<div class="bacaan-box">${escapeHtml(q.bacaan)}</div>` : '';
-  document.getElementById('sp-question-text').innerHTML = escapeHtml(q.teks);
-  document.getElementById('sp-question-img').innerHTML = q.gambar ? `<img class="question-img" src="${q.gambar}" alt="">` : '';
-  document.getElementById('sp-question-table').innerHTML = renderTabelHtml(q.tabel);
-  document.getElementById('sp-answer-area').innerHTML = renderPreviewAnswerArea(q);
-  document.getElementById('sp-prev').disabled = previewIndex === 0;
-  document.getElementById('sp-next').disabled = previewIndex === total - 1;
-}
-function renderPreviewAnswerArea(q){
-  if(q.type === 'pg'){
-    const selected = previewAnswers[q.id];
-    return `<div class="muted-note" style="margin-bottom:8px;">Pilih salah satu jawaban yang benar.</div>` +
-      q.opsi.map(o => `<label class="opt-choice ${selected === o.id ? 'selected' : ''}" onclick="setPreviewAnswerPG('${q.id}','${o.id}')">
-        <span class="opt-text">${escapeHtml(o.teks)}${o.gambar ? `<br><img src="${o.gambar}" alt="">` : ''}</span>
-      </label>`).join('');
-  }
-  if(q.type === 'pgk'){
-    const selected = Array.isArray(previewAnswers[q.id]) ? previewAnswers[q.id] : [];
-    return `<div class="muted-note" style="margin-bottom:8px;">Pilih semua jawaban yang benar (boleh lebih dari satu).</div>` +
-      q.opsi.map(o => `<label class="opt-choice ${selected.includes(o.id) ? 'selected' : ''}" onclick="togglePreviewAnswerPGK('${q.id}','${o.id}')">
-        <span class="opt-text">${escapeHtml(o.teks)}${o.gambar ? `<br><img src="${o.gambar}" alt="">` : ''}</span>
-      </label>`).join('');
-  }
-  if(q.type === 'bs'){
-    const kat = q.kategori && q.kategori.length === 2 ? q.kategori : ['Benar','Salah'];
-    const selected = previewAnswers[q.id];
-    return `<div class="bs-choice-row">
-      ${kat.map((label, i) => `<div class="bs-choice ${selected === i ? 'selected' : ''}" onclick="setPreviewAnswerIdx('${q.id}', ${i})">${escapeHtml(label)}</div>`).join('')}
-    </div>`;
-  }
-  if(q.type === 'rb'){
-    const kat = Array.isArray(q.kategori) && q.kategori.length >= 2 ? q.kategori : ['Kolom 1','Kolom 2'];
-    const pernyataan = Array.isArray(q.pernyataan) ? q.pernyataan : [];
-    const ans = (previewAnswers[q.id] && typeof previewAnswers[q.id] === 'object') ? previewAnswers[q.id] : {};
-    return `<div class="muted-note" style="margin-bottom:8px;">Tandai satu kategori yang benar untuk setiap pernyataan.</div>
-    <div class="rb-table" style="--rb-n:${kat.length}">
-      <div class="rb-head">
-        <span class="rb-head-pern">Pernyataan</span>
-        ${kat.map(label => `<span class="rb-head-kat">${escapeHtml(label)}</span>`).join('')}
-      </div>
-      ${pernyataan.map((p, i) => {
-        const chosen = ans[p.id];
-        return `<div class="rb-row">
-          <span class="rb-pern"><span class="rb-no">${i + 1}.</span><span>${escapeHtml(p.teks || '')}</span></span>
-          <span class="rb-cells">
-            ${kat.map((label, ki) => `<label class="rb-cell" title="${escapeHtml(label)}">
-              <input type="radio" name="sp-bsg-${q.id}-${p.id}" ${chosen === ki ? 'checked' : ''} onchange="setPreviewAnswerNested('${q.id}','${p.id}', ${ki})">
-              <span class="rb-cell-label">${escapeHtml(label)}</span>
-            </label>`).join('')}
-          </span>
-        </div>`;
-      }).join('')}
-    </div>`;
-  }
-  if(q.type === 'bsg' || q.type === 'rb'){
-    const kat = Array.isArray(q.kategori) && q.kategori.length >= 2 ? q.kategori : ['Benar','Salah'];
-    const pernyataan = Array.isArray(q.pernyataan) ? q.pernyataan : [];
-    const ans = (previewAnswers[q.id] && typeof previewAnswers[q.id] === 'object') ? previewAnswers[q.id] : {};
-    return (q.type === 'rb' ? `<div class="muted-note" style="margin-bottom:8px;">Tandai satu kategori yang benar untuk setiap pernyataan.</div>` : '') +
-      `<div class="bsg-table">
-      <div class="bsg-head-row">
-        <span class="bsg-head-pernyataan">Pernyataan</span>
-        ${kat.map(label => `<span class="bsg-head-kat">${escapeHtml(label)}</span>`).join('')}
-      </div>
-      ${pernyataan.map((p, i) => {
-        const chosen = ans[p.id];
-        return `<div class="bsg-row">
-          <span class="bsg-pernyataan-text">${i + 1}. ${escapeHtml(p.teks || '')}</span>
-          <span class="bsg-radios">
-            ${kat.map((label, ki) => `<label class="bsg-radio" title="${escapeHtml(label)}">
-              <input type="radio" name="sp-bsg-${q.id}-${p.id}" ${chosen === ki ? 'checked' : ''} onchange="setPreviewAnswerNested('${q.id}','${p.id}', ${ki})">
-            </label>`).join('')}
-          </span>
-        </div>`;
-      }).join('')}
-    </div>`;
-  }
-  // essay
-  const val = typeof previewAnswers[q.id] === 'string' ? previewAnswers[q.id] : '';
-  return `<textarea class="essay-box" placeholder="Tulis jawabanmu di sini…" oninput="previewAnswers['${q.id}']=this.value">${escapeHtml(val)}</textarea>`;
-}
-function setPreviewAnswerPG(qid, oid){ previewAnswers[qid] = oid; renderPreviewQuestion(); }
-function togglePreviewAnswerPGK(qid, oid){
-  const cur = Array.isArray(previewAnswers[qid]) ? previewAnswers[qid] : [];
-  previewAnswers[qid] = cur.includes(oid) ? cur.filter(x => x !== oid) : [...cur, oid];
-  renderPreviewQuestion();
-}
-function setPreviewAnswerIdx(qid, idx){ previewAnswers[qid] = idx; renderPreviewQuestion(); }
-function setPreviewAnswerNested(qid, pid, idx){
-  const cur = (previewAnswers[qid] && typeof previewAnswers[qid] === 'object') ? previewAnswers[qid] : {};
-  cur[pid] = idx;
-  previewAnswers[qid] = cur;
-  renderPreviewQuestion();
-}
+document.addEventListener('keydown', ev => {
+  if(ev.key === 'Escape' && document.getElementById('studentPreviewOverlay').classList.contains('open')) closeStudentPreview();
+});
 
 function normalizeQuestion(q){
   // migrasi data lama (hanya PG tanpa field type) agar aman diedit
@@ -3847,7 +4043,8 @@ async function saveEditor(){
   renderReadyList();
   populateJadwalSetSelect();
   renderEditorMeta();
-  alert('Perubahan tersimpan.');
+  showToast('✓ Perubahan tersimpan', '');
+  setSaveNote('✓ Tersimpan ' + nowHHMM());
 }
 
 /* ============================================================
@@ -6592,5 +6789,90 @@ init();
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<!-- ============================================================
+     NAVIGASI MINI (Prev / Reload / Next) — khusus tampilan desktop
+     Dipakai di halaman guru (termasuk pengawas) & panitia. Tidak ada di siswa.
+     Prev/Next berpindah antar menu yang sudah dibuka; Reload memuat ulang halaman.
+     ============================================================ -->
+<style>
+  .mini-nav{ display:none; }
+  @media (min-width:1024px) and (hover:hover){
+    .mini-nav{
+      position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:60;
+      display:flex; align-items:center; gap:2px; padding:4px;
+      background:rgba(71,85,105,.82); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+      border-radius:999px; box-shadow:0 4px 14px rgba(15,23,42,.25);
+    }
+    .mini-nav button{
+      width:34px; height:30px; display:grid; place-items:center; padding:0; border:0; border-radius:999px;
+      background:transparent; color:#fff; cursor:pointer; transition:background .15s ease, opacity .15s ease;
+    }
+    .mini-nav button:hover:not(:disabled){ background:rgba(255,255,255,.18); }
+    .mini-nav button:disabled{ opacity:.35; cursor:default; }
+    .mini-nav svg{ width:16px; height:16px; }
+  }
+  @media print{ .mini-nav{ display:none !important; } }
+</style>
+<div class="mini-nav" id="miniNav" role="navigation" aria-label="Navigasi cepat">
+  <button type="button" id="miniNavPrev" title="Sebelumnya" aria-label="Sebelumnya" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+  </button>
+  <button type="button" id="miniNavReload" title="Muat ulang" aria-label="Muat ulang">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+  </button>
+  <button type="button" id="miniNavNext" title="Berikutnya" aria-label="Berikutnya" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
+</div>
+<script>
+(function(){
+  var orig = window.showPanel;
+  if(typeof orig !== 'function') return;
+  var prev = document.getElementById('miniNavPrev');
+  var next = document.getElementById('miniNavNext');
+  var reload = document.getElementById('miniNavReload');
+  var cur = 0, max = 0, restoring = false;
+
+  function activePanelId(){
+    var p = document.querySelector('.panel.active');
+    return p ? p.id : null;
+  }
+  function sync(){ prev.disabled = cur <= 0; next.disabled = cur >= max; }
+
+  // Pembungkus: setiap pindah menu dicatat di riwayat browser.
+  window.showPanel = function(id, el){
+    var r = orig.apply(this, arguments);
+    if(!restoring && id !== (history.state && history.state.panel)){
+      cur += 1; max = cur;
+      try{ history.pushState({ miniNav:1, panel:id, i:cur }, ''); }catch(e){}
+      sync();
+    }
+    return r;
+  };
+
+  function restore(st){
+    var id = st.panel;
+    var tab = document.querySelector('.tab[onclick*="\'' + id + '\'"]');
+    restoring = true;
+    try{ orig(id, tab); }catch(e){}
+    restoring = false;
+    cur = st.i; if(cur > max) max = cur;
+    sync();
+  }
+
+  window.addEventListener('popstate', function(ev){
+    var st = ev.state;
+    if(st && st.miniNav) restore(st);
+  });
+
+  try{ history.replaceState({ miniNav:1, panel:activePanelId(), i:0 }, ''); }catch(e){}
+
+  prev.addEventListener('click', function(){ if(cur > 0) history.back(); });
+  next.addEventListener('click', function(){ if(cur < max) history.forward(); });
+  reload.addEventListener('click', function(){ location.reload(); });
+  sync();
+})();
+</script>
+
 </body>
 </html>
