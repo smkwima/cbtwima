@@ -3241,10 +3241,7 @@ async function toggleSetStatus(){
   }
   const idx = questionSets.findIndex(qs => qs.id === editingSetId);
   if(idx > -1) questionSets[idx].status = after;
-  renderQuestionBank();
-  renderReadyList();
-  populateJadwalSetSelect();
-  if(typeof renderHomeStats === 'function') renderHomeStats();
+  [renderQuestionBank, renderReadyList, populateJadwalSetSelect, renderHomeStats].forEach(fn => { try{ fn(); }catch(e){ console.error(e); } });
   if(after === 'siap'){
     showToast('✓ Soal ditandai siap', '');
     setSaveNote('✓ Soal ditandai siap');
@@ -4039,10 +4036,7 @@ async function saveEditor(){
     editingSet.telaah = questionSets[idx].telaah || editingSet.telaah || {};   // telaah dikelola di tab Analisis; jangan tertimpa salinan editor yang lama
     questionSets[idx] = editingSet;
   }
-  renderQuestionBank();
-  renderReadyList();
-  populateJadwalSetSelect();
-  renderEditorMeta();
+  [renderQuestionBank, renderReadyList, populateJadwalSetSelect, renderEditorMeta].forEach(fn => { try{ fn(); }catch(e){ console.error(e); } });
   showToast('✓ Perubahan tersimpan', '');
   setSaveNote('✓ Tersimpan ' + nowHHMM());
 }
@@ -4059,6 +4053,8 @@ function populateJadwalSetSelect(){
   if(tingkat) ready = ready.filter(qs => !qs.tingkat || qs.tingkat === tingkat);
   const hint = document.getElementById('jd-set-hint');
   const btn = document.getElementById('jd-submit-btn');
+  if(!sel) return;                 // form jadwal belum/tidak ada di halaman — tidak ada yang perlu diisi
+  if(!hint || !btn) return;
   if(ready.length === 0){
     sel.innerHTML = `<option value="">Belum ada paket soal berstatus Siap${tingkat ? ' untuk tingkat ' + escapeHtml(tingkat) : ''}</option>`;
     sel.disabled = true; btn.disabled = true;
