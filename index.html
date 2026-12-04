@@ -235,6 +235,25 @@
   @media (prefers-reduced-motion:reduce){
     *{ transition:none !important; }
   }
+
+  /* ---- Pilihan peran (saat dibuka dari PDP) ---- */
+  .role-list{ display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+  .role-btn{
+    display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+    background:var(--paper); border:1.5px solid var(--line); border-radius:12px;
+    padding:14px 16px; cursor:pointer; font-family:inherit; color:var(--ink);
+    transition:border-color .2s, background-color .2s, transform .1s;
+  }
+  .role-btn:hover{ border-color:var(--accent); background:var(--accent-soft); }
+  .role-btn:active{ transform:scale(0.99); }
+  .role-btn:disabled{ opacity:.6; cursor:wait; }
+  .role-ic{ flex:none; width:38px; height:38px; border-radius:10px; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); }
+  .role-ic svg{ width:20px; height:20px; }
+  .role-t{ font-size:14.5px; font-weight:700; letter-spacing:-0.01em; }
+  .role-d{ font-size:12.5px; color:var(--slate); margin-top:2px; }
+  .back-link{ display:inline-block; margin:0 0 14px; font-size:12.5px; font-weight:600; color:var(--slate); background:none; border:none; padding:0; cursor:pointer; font-family:inherit; text-decoration:none; }
+  .back-link:hover{ color:var(--accent); }
+  [hidden]{ display:none !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -252,6 +271,30 @@
       </div>
     </div>
 
+    <!-- Pilihan peran: hanya tampil bila dibuka dari PDP -->
+    <div id="viewPilih" hidden>
+      <h1>Masuk sebagai</h1>
+      <p class="sub">Pilih peran untuk membuka aplikasi Asesmen.</p>
+      <div class="role-list">
+        <button type="button" class="role-btn" id="btnGuru" onclick="pilihGuru()">
+          <span class="role-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span>
+          <span><div class="role-t">Guru / Staf</div><div class="role-d">Masuk otomatis dari akun PDP, tanpa login</div></span>
+        </button>
+        <button type="button" class="role-btn" onclick="pilihLogin('panitia')">
+          <span class="role-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <span><div class="role-t">Panitia</div><div class="role-d">Perlu login dengan akun panitia</div></span>
+        </button>
+        <button type="button" class="role-btn" onclick="pilihLogin('admin')">
+          <span class="role-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg></span>
+          <span><div class="role-t">Admin</div><div class="role-d">Perlu login dengan akun admin</div></span>
+        </button>
+      </div>
+      <p class="form-note" id="pilihNote"></p>
+      <a class="back-link" id="kePdp" href="#" style="margin-top:10px;">← Kembali ke PDP</a>
+    </div>
+
+    <div id="viewLogin">
+      <button type="button" class="back-link" id="backPilih" onclick="kePilihan()" hidden>← Pilih peran lain</button>
     <h1>Masuk ke akun kamu</h1>
     <p class="sub">Masukkan username dan kata sandi. Kamu akan diarahkan otomatis sesuai peran akunmu.</p>
 
@@ -279,6 +322,7 @@
       <button type="submit" class="submit-btn" id="submitBtn">Masuk</button>
       <p class="form-note" id="formNote"></p>
     </form>
+    </div>
   </div>
 </main>
 
@@ -289,13 +333,88 @@
 
   const pageByRole = { siswa: 'siswa.html', guru: 'guru.html', panitia: 'panitia.html', admin: 'admin.html' };
 
-  /* Jika sudah login & rolenya cocok halaman ini, langsung lempar ke dashboard */
-  (async () => {
-    const { data: { session } } = await sb.auth.getSession();
-    if(!session) return;
-    const { data: profile } = await sb.from('profiles').select('role').eq('id', session.user.id).single();
-    if(profile && pageByRole[profile.role]) window.location.href = pageByRole[profile.role];
+  /* ---------- Masuk dari PDP (#sso=<token PDP>&from=<alamat PDP>) ----------
+     Token dibaca lalu langsung dihapus dari alamat. Tanpa #sso, halaman ini
+     berjalan seperti biasa (siswa & semua peran login manual). */
+  let ssoToken = null, pdpUrl = null, rolePilihan = null;
+  (function bacaSso(){
+    const h = location.hash.replace(/^#/, '');
+    if(!h) return;
+    const q = new URLSearchParams(h);
+    const t = q.get('sso');
+    if(!t) return;
+    ssoToken = t;
+    const f = q.get('from') || '';
+    if(/^https?:[/][/]/i.test(f)) pdpUrl = f;
+    history.replaceState(null, '', location.pathname + location.search);
   })();
+
+  function tampilkan(view){
+    document.getElementById('viewPilih').hidden = (view !== 'pilih');
+    document.getElementById('viewLogin').hidden = (view !== 'login');
+  }
+  function kePilihan(){
+    rolePilihan = null;
+    document.getElementById('formNote').textContent = '';
+    tampilkan('pilih');
+  }
+  function pilihLogin(role){
+    rolePilihan = role;
+    document.querySelector('#viewLogin h1').textContent = 'Masuk sebagai ' + (role === 'admin' ? 'Admin' : 'Panitia');
+    document.querySelector('#viewLogin .sub').textContent = 'Masukkan username dan kata sandi akun ' + role + '.';
+    document.getElementById('backPilih').hidden = false;
+    tampilkan('login');
+    document.getElementById('username').focus();
+  }
+
+  async function pilihGuru(){
+    const note = document.getElementById('pilihNote');
+    const btn = document.getElementById('btnGuru');
+    note.style.color = ''; note.classList.add('show');
+    note.textContent = 'Memeriksa akun PDP…';
+    btn.disabled = true;
+    try{
+      const res = await fetch(SUPABASE_URL + '/functions/v1/login-sso', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+        body: JSON.stringify({ token: ssoToken })
+      });
+      const out = await res.json().catch(() => ({}));
+      if(!res.ok || !out.token_hash){
+        note.classList.remove('show'); note.style.color = '#DC2626';
+        note.textContent = out.error || 'Gagal masuk otomatis. Coba buka lagi dari PDP.';
+        return;
+      }
+      await sb.auth.signOut({ scope: 'local' });   // buang sesi lama (mis. admin) agar tidak tercampur
+      const { error } = await sb.auth.verifyOtp({ token_hash: out.token_hash, type: 'magiclink' });
+      if(error){
+        note.classList.remove('show'); note.style.color = '#DC2626';
+        note.textContent = 'Gagal membuat sesi: ' + error.message;
+        return;
+      }
+      note.textContent = 'Berhasil masuk, mengalihkan…';
+      window.location.href = pageByRole.guru;
+    } catch(e){
+      note.classList.remove('show'); note.style.color = '#DC2626';
+      note.textContent = 'Tidak dapat terhubung ke server. Periksa koneksi internet.';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  if(ssoToken){
+    const k = document.getElementById('kePdp');
+    if(pdpUrl) k.href = pdpUrl; else k.hidden = true;
+    tampilkan('pilih');
+  } else {
+    /* Jika sudah login & rolenya cocok halaman ini, langsung lempar ke dashboard */
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if(!session) return;
+      const { data: profile } = await sb.from('profiles').select('role').eq('id', session.user.id).single();
+      if(profile && pageByRole[profile.role]) window.location.href = pageByRole[profile.role];
+    })();
+  }
 
   function togglePassword(){
     const pw = document.getElementById('password');
@@ -353,6 +472,12 @@
 
       if(!pageByRole[profile.role]){
         note.textContent = 'Peran akun tidak dikenali. Hubungi admin.';
+        await sb.auth.signOut();
+        return false;
+      }
+
+      if(rolePilihan && profile.role !== rolePilihan){
+        note.textContent = 'Akun ini bukan akun ' + rolePilihan + '. Pilih peran yang sesuai.';
         await sb.auth.signOut();
         return false;
       }
