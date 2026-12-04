@@ -1,6 +1,6 @@
 // =========================================================
 // EDGE FUNCTION: sync-rapor  (project Supabase UJIANWIMA)
-// Menarik siswa + kelas, guru, dan penugasan mapel dari project
+// Menarik siswa + kelas, guru & staff, dan penugasan mapel dari project
 // Supabase RAPORWIMA, lalu membuat/memperbarui akun di ujianwima.
 //
 // Secret yang harus diset (Project Settings > Edge Functions > Secrets):
@@ -16,7 +16,7 @@
 //
 // Aksi (POST, hanya admin ujianwima):
 //   { action: "plan" }                                  -> ringkasan tanpa menulis apa pun
-//   { action: "apply", kind: "guru" }                   -> buat/perbarui guru
+//   { action: "apply", kind: "guru" }                   -> buat/perbarui guru DAN staff
 //   { action: "apply", kind: "mapel" }                  -> buat mapel (subjects) per guru
 //   { action: "apply", kind: "siswa", offset, limit }   -> siswa, bertahap
 //   (opsional pada apply: reset_password: true -> setel ulang kata sandi akun yang sudah ada ke default)
@@ -35,6 +35,14 @@ const SISWA_DOMAIN = Deno.env.get("SISWA_EMAIL_DOMAIN") ?? "siswa.ujianwima.loca
 const DEFAULT_PASSWORD_SISWA = "siswa123";
 const DEFAULT_PASSWORD_GURU = "guruku123";
 
+// Role di RAPOR yang ikut ditarik selain "guru". Jika nilai role staff di tabel
+// profiles rapor berbeda (mis. "tu"), tambahkan di sini.
+const RAPOR_ROLES_STAFF = ["staff", "staf"];
+// Role akun staff di UJIANWIMA. "guru" = login lewat portal guru (default);
+// bisa diganti "panitia" bila staff seharusnya masuk sebagai panitia.
+const UJIAN_ROLE_STAFF: "guru" | "panitia" = "guru";
+type RoleUjian = "siswa" | "guru" | "panitia";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -48,7 +56,7 @@ function json(body: unknown, status = 200) {
   });
 }
 
-const defaultPassword = (role: "siswa" | "guru") =>
+const defaultPassword = (role: RoleUjian) =>
   role === "siswa" ? DEFAULT_PASSWORD_SISWA : DEFAULT_PASSWORD_GURU;
 
 // deno-lint-ignore no-explicit-any
@@ -110,7 +118,7 @@ Deno.serve(async (req: Request) => {
     );
     // deno-lint-ignore no-explicit-any
     const guruRows: any[] = await fetchAll((f, t) =>
-      rapor.from("profiles").select("id,nama,email").eq("role", "guru").order("id").range(f, t)
+      rapor.from("profiles").select("id,nama,email,role").in("role", ["guru", ...RAPOR_ROLES_STAFF]).order("id").range(f, t)
     );
     // deno-lint-ignore no-explicit-any
     const pgRows: any[] = await fetchAll((f, t) =>
@@ -119,15 +127,16 @@ Deno.serve(async (req: Request) => {
         .eq("tahun_ajaran_id", ta.id).order("id").range(f, t)
     );
 
-    // email guru rapor: profiles.email, cadangan dari auth
-    const guruRapor: { id: string; nama: string; email: string }[] = [];
+    // email guru & staff rapor: profiles.email, cadangan dari auth
+    const guruRapor: { id: string; nama: string; email: string; staff: boolean; roleUjian: RoleUjian }[] = [];
     for (const g of guruRows) {
       let email = lower(g.email);
       if (!email) {
         const { data: au } = await rapor.auth.admin.getUserById(g.id);
         email = lower(au?.user?.email);
       }
-      if (email) guruRapor.push({ id: g.id, nama: norm(g.nama), email });
+      const staff = lower(g.role) !== "guru";
+      if (email) guruRapor.push({ id: g.id, nama: norm(g.nama), email, staff, roleUjian: staff ? UJIAN_ROLE_STAFF : "guru" });
     }
     const guruTanpaEmail = guruRows.length - guruRapor.length;
 
@@ -164,7 +173,9 @@ Deno.serve(async (req: Request) => {
       }
       return undefined;
     };
-    const guruByEmail = new Map(profUjian.filter((p) => p.role === "guru").map((p) => [lower(p.email), p]));
+    // akun guru & staff di ujianwima (staff memakai role UJIAN_ROLE_STAFF)
+    const roleGuruStaff = new Set<string>(["guru", UJIAN_ROLE_STAFF]);
+    const guruByEmail = new Map(profUjian.filter((p) => roleGuruStaff.has(p.role)).map((p) => [lower(p.email), p]));
     const usernames = new Set(profUjian.map((p) => lower(p.username)));
     // deno-lint-ignore no-explicit-any
     const subjUjian: any[] = await fetchAll((f, t) =>
@@ -204,7 +215,11 @@ Deno.serve(async (req: Request) => {
       return json({
         tahun_ajaran: `${ta.nama} ${ta.semester}`,
         siswa: { total: siswaRapor.length, baru: siswaBaru.length, diperbarui: siswaUbah.length, dilewati: siswaErrors.length },
-        guru: { total: guruRapor.length, baru: guruBaru.length, diperbarui: guruUbah.length, tanpa_email: guruTanpaEmail },
+        guru: {
+          total: guruRapor.length, baru: guruBaru.length, diperbarui: guruUbah.length, tanpa_email: guruTanpaEmail,
+          staff_total: guruRapor.filter((g) => g.staff).length,
+          staff_baru: guruBaru.filter((g) => g.staff).length,
+        },
         mapel: { total: pasangan.size, baru: mapelBaru.length, penugasan_tanpa_guru: penugasanTanpaGuru },
         aturan: { username_siswa: "NIS", password_siswa: DEFAULT_PASSWORD_SISWA, password_guru: DEFAULT_PASSWORD_GURU },
         peringatan: siswaErrors.slice(0, 20),
@@ -219,7 +234,7 @@ Deno.serve(async (req: Request) => {
     const credentials: { nama: string; username: string; password: string }[] = [];
     let dibuat = 0, diperbarui = 0;
 
-    async function buatUser(role: "siswa" | "guru", nama: string, username: string, email: string, kelas: string | null) {
+    async function buatUser(role: RoleUjian, nama: string, username: string, email: string, kelas: string | null) {
       const password = defaultPassword(role);
       const { data: created, error } = await ujian.auth.admin.createUser({
         email, password, email_confirm: true,
@@ -234,7 +249,7 @@ Deno.serve(async (req: Request) => {
       return created.user.id as string;
     }
 
-    async function resetPw(id: string, role: "siswa" | "guru", label: string) {
+    async function resetPw(id: string, role: RoleUjian, label: string) {
       const { error } = await ujian.auth.admin.updateUserById(id, { password: defaultPassword(role) });
       if (error) errors.push(`${label}: gagal reset kata sandi (${error.message})`); else passwordDireset++;
     }
@@ -247,7 +262,7 @@ Deno.serve(async (req: Request) => {
         let username = base, n = 2;
         while (usernames.has(username.toLowerCase())) username = `${base}${n++}`;
         usernames.add(username.toLowerCase());
-        const id = await buatUser("guru", g.nama, username, g.email, null);
+        const id = await buatUser(g.roleUjian, g.nama, username, g.email, null);
         if (id) dibuat++;
       }
       for (const g of guruUbah) {
@@ -258,7 +273,7 @@ Deno.serve(async (req: Request) => {
       if (resetPassword) {
         for (const g of guruRapor) {
           const p = guruByEmail.get(g.email);
-          if (p) await resetPw(p.id, "guru", g.nama);
+          if (p) await resetPw(p.id, g.roleUjian, g.nama);
         }
       }
       return json({ kind, dibuat, diperbarui, password_direset: passwordDireset, errors, credentials });
