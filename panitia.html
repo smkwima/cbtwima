@@ -1386,24 +1386,18 @@
           <span class="jw-step-num">2</span>
           <div>
             <div class="jw-step-title">Pilih paket soal</div>
-            <div class="jw-step-sub">Hanya paket berstatus Siap. Pilih guru, lalu centang satu atau beberapa paket. Untuk menambah paket guru lain, ganti guru lalu centang lagi.</div>
+            <div class="jw-step-sub">Hanya paket berstatus Siap. Pilih guru, lalu pilih paket dari dropdown. Ulangi untuk menambah paket lain, termasuk dari guru lain.</div>
           </div>
         </div>
         <div class="field">
           <span>Guru</span>
           <select id="jw-guru" onchange="onJwGuruChange()" aria-label="Pilih guru"></select>
         </div>
-        <div class="jw-set-toolbar" style="margin-top:14px;">
-          <span class="list-count" id="jw-set-count"></span>
-          <div class="jw-set-tools">
-            <button type="button" class="link-btn" onclick="reloadJwSets()">Muat ulang</button>
-            <div class="search-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-              <input type="text" id="jw-set-search" placeholder="Cari judul atau mapel" oninput="renderJwSets()" onkeydown="if(event.key==='Enter') event.preventDefault()">
-            </div>
-          </div>
+        <div class="field" style="margin-top:14px;">
+          <span>Paket soal</span>
+          <select id="jw-set-select" onchange="onJwSetSelect(this)" aria-label="Pilih paket soal"></select>
+          <span class="field-hint" id="jw-set-count"></span>
         </div>
-        <div class="jw-set-list" id="jw-set-list"></div>
         <div class="jw-picked" id="jw-picked" style="display:none; margin-top:12px; margin-bottom:0;"></div>
       </div>
 
@@ -2971,7 +2965,6 @@
 
   async function onJwGuruChange(){
     jwGuruId = document.getElementById('jw-guru').value;
-    document.getElementById('jw-set-search').value = '';
     resetJwList();
     renderJwSets();
     if(!jwGuruId) return;
@@ -3027,56 +3020,30 @@
   }
 
   function renderJwSets(){
-    const wrap = document.getElementById('jw-set-list');
+    const sel = document.getElementById('jw-set-select');
     const countEl = document.getElementById('jw-set-count');
-    if(!jwGuruId){
-      countEl.textContent = '';
-      wrap.innerHTML = `<div class="empty-state" style="padding:24px 12px;">Pilih guru terlebih dahulu untuk melihat paket soalnya.</div>`;
-      return;
-    }
-    if(jwSetsState === 'loading'){
-      countEl.textContent = '';
-      wrap.innerHTML = `<div class="empty-state" style="padding:24px 12px;">Memuat paket soal…</div>`;
-      return;
-    }
-    if(jwSetsState === 'error'){
-      countEl.textContent = '';
-      wrap.innerHTML = `<div class="empty-state" style="padding:24px 12px;"><strong>Paket soal gagal dimuat</strong>${escapeHtml(jwSetsError)}</div>`;
-      return;
-    }
-    countEl.textContent = jwSets.length + ' paket soal';
-    if(jwSets.length === 0){
-      wrap.innerHTML = `<div class="empty-state" style="padding:24px 12px;"><strong>Belum ada paket soal siap</strong>Paket soal muncul di sini setelah guru menandainya "Siap" di Bank Soal.</div>`;
-      return;
-    }
-    const q = document.getElementById('jw-set-search').value.trim().toLowerCase();
-    const rows = jwSets.filter(qs => {
-      if(!q) return true;
+    const setMsg = (msg, hint) => { sel.innerHTML = `<option value="">${escapeHtml(msg)}</option>`; sel.disabled = true; countEl.textContent = hint || ''; };
+    if(!jwGuruId) return setMsg('Pilih guru terlebih dahulu');
+    if(jwSetsState === 'loading') return setMsg('Memuat paket soal…');
+    if(jwSetsState === 'error') return setMsg('Paket soal gagal dimuat', jwSetsError);
+    if(jwSets.length === 0) return setMsg('Belum ada paket soal siap', 'Paket muncul di sini setelah guru menandainya "Siap" di Bank Soal.');
+    const avail = jwSets.filter(qs => !jwSelSets.has(qs.id));
+    if(avail.length === 0) return setMsg('Semua paket guru ini sudah dipilih', jwSets.length + ' paket soal');
+    const req = jwRequiredTingkat();
+    sel.disabled = false;
+    sel.innerHTML = `<option value="">— Pilih paket soal (${avail.length} tersedia) —</option>` + avail.map(qs => {
       const s = jwSubjectOf(qs);
-      return qs.judul.toLowerCase().includes(q) || (s && s.nama.toLowerCase().includes(q));
-    });
-    if(rows.length === 0){
-      wrap.innerHTML = `<div class="empty-state" style="padding:24px 12px;"><strong>Tidak ditemukan</strong>Tidak ada paket soal yang cocok dengan pencarian.</div>`;
-      return;
-    }
-    wrap.innerHTML = rows.map(qs => {
-      const s = jwSubjectOf(qs);
-      const selected = jwSelSets.has(qs.id);
-      const totalPoin = qs.soal.reduce((n, x) => n + (Number(x.poin) || 0), 0);
-      return `<label class="jw-set ${selected ? 'selected' : ''}">
-        <input type="checkbox" value="${qs.id}" ${selected ? 'checked' : ''} onchange="toggleJwSet('${qs.id}', this.checked)">
-        <div class="jw-set-main">
-          <div class="jw-set-title">${escapeHtml(qs.judul)} ${qs.status !== 'siap' ? '<span class="badge badge-draft">Bukan Siap</span>' : ''}</div>
-          <div class="jw-set-meta">
-            <span>${s ? escapeHtml(s.nama) : '—'}</span>
-            <span>${qs.tingkat ? 'Tingkat ' + escapeHtml(qs.tingkat) : 'Semua tingkat'}</span>
-            <span>${qs.soal.length} soal</span>
-            <span>${totalPoin} poin</span>
-          </div>
-        </div>
-        <button type="button" class="btn-secondary jw-view-btn" onclick="openJwPreview('${qs.id}')">Lihat soal</button>
-      </label>`;
+      const bad = !!(qs.tingkat && req && qs.tingkat !== req);
+      const label = `${qs.judul} — ${s ? s.nama : '—'} · ${qs.tingkat ? 'Tingkat ' + qs.tingkat : 'Semua tingkat'} · ${qs.soal.length} soal${bad ? ' (beda tingkat)' : ''}`;
+      return `<option value="${qs.id}" ${bad ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
     }).join('');
+    countEl.textContent = '';
+  }
+
+  function onJwSetSelect(el){
+    const id = el.value;
+    el.value = '';
+    if(id) toggleJwSet(id, true);
   }
 
   // tingkat yang diwajibkan oleh paket terpilih (satu asesmen hanya untuk satu tingkat)
@@ -3098,10 +3065,7 @@
     } else {
       jwSelSets.delete(id);
     }
-    const wrap = document.getElementById('jw-set-list');
-    const top = wrap.scrollTop;
     renderJwSets();
-    wrap.scrollTop = top;
     onJwSelectionChanged();
   }
 

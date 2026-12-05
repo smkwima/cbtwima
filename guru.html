@@ -1435,10 +1435,12 @@ D. Medan
             <span class="jd-step-num">2</span>
             <div>
               <div class="jd-step-title">Pilih paket soal</div>
-              <div class="jd-step-sub">Hanya paket berstatus Siap. Centang satu atau beberapa paket.</div>
+              <div class="jd-step-sub">Hanya paket berstatus Siap. Pilih dari dropdown; ulangi untuk menambah paket lain.</div>
             </div>
           </div>
-          <div class="jd-set-list" id="jd-set-list"></div>
+          <label class="field full" style="margin-bottom:0;">
+            <select id="jd-set-select" onchange="onJdSetSelect(this)" aria-label="Pilih paket soal"></select>
+          </label>
           <span class="field-hint" id="jd-set-hint"></span>
           <div class="jd-picked" id="jd-picked" style="display:none;"></div>
         </div>
@@ -4206,33 +4208,39 @@ async function saveEditor(){
    JADWAL SOAL
 ============================================================ */
 function populateJadwalSetSelect(){
-  const wrap = document.getElementById('jd-set-list');
+  const sel = document.getElementById('jd-set-select');
   const hint = document.getElementById('jd-set-hint');
   const btn = document.getElementById('jd-submit-btn');
-  if(!wrap || !hint || !btn) return;   // form jadwal belum/tidak ada di halaman
+  if(!sel || !hint || !btn) return;   // form jadwal belum/tidak ada di halaman
   const mySubjIds = mySubjects().map(s => s.id);
   const ready = questionSets.filter(qs => mySubjIds.includes(qs.subjectId) && qs.status === 'siap');
-  // saat mengedit, paket terpasang tetap tampil walau statusnya sudah bukan Siap
-  const extra = Array.from(jdSelSets.values()).filter(p => !ready.some(r => r.id === p.id));
-  const rows = ready.concat(extra);
-  if(rows.length === 0){
-    wrap.innerHTML = `<div class="empty-state" style="padding:20px;"><strong>Belum ada paket soal berstatus Siap</strong></div>`;
-    btn.disabled = true;
+  if(ready.length === 0 && jdSelSets.size === 0){
+    sel.innerHTML = '<option value="">Belum ada paket soal berstatus Siap</option>';
+    sel.disabled = true; btn.disabled = true;
     hint.textContent = 'Tandai paket soal sebagai "Siap" di Bank Soal sebelum dijadwalkan.';
     return;
   }
   btn.disabled = false; hint.textContent = '';
-  wrap.innerHTML = rows.map(qs => {
+  const avail = ready.filter(qs => !jdSelSets.has(qs.id));
+  if(avail.length === 0){
+    sel.innerHTML = '<option value="">Semua paket Siap sudah dipilih</option>';
+    sel.disabled = true;
+    return;
+  }
+  const req = jdRequiredTingkat();
+  sel.disabled = false;
+  sel.innerHTML = `<option value="">— Pilih paket soal (${avail.length} tersedia) —</option>` + avail.map(qs => {
     const subj = subjects.find(s => s.id === qs.subjectId);
-    const sel = jdSelSets.has(qs.id);
-    return `<label class="jd-set ${sel ? 'selected' : ''}">
-      <input type="checkbox" value="${qs.id}" ${sel ? 'checked' : ''} onchange="toggleJdSet('${qs.id}', this.checked)">
-      <div>
-        <div class="jd-set-title">${escapeHtml(qs.judul)}${qs.status !== 'siap' ? ' <span class="badge">Bukan Siap</span>' : ''}</div>
-        <div class="jd-set-meta"><span>${subj ? escapeHtml(subj.nama) : '—'}</span><span>${qs.tingkat ? 'Tingkat ' + escapeHtml(qs.tingkat) : 'Semua tingkat'}</span><span>${qs.soal.length} soal</span></div>
-      </div>
-    </label>`;
+    const bad = !!(qs.tingkat && req && qs.tingkat !== req);
+    const label = `${qs.judul} — ${subj ? subj.nama : '—'} · ${qs.tingkat ? 'Tingkat ' + qs.tingkat : 'Semua tingkat'} · ${qs.soal.length} soal${bad ? ' (beda tingkat)' : ''}`;
+    return `<option value="${qs.id}" ${bad ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
   }).join('');
+}
+
+function onJdSetSelect(el){
+  const id = el.value;
+  el.value = '';
+  if(id) toggleJdSet(id, true);
 }
 
 // tingkat yang diwajibkan oleh paket terpilih (satu asesmen hanya untuk satu tingkat)
@@ -4254,10 +4262,7 @@ function toggleJdSet(id, checked){
   } else {
     jdSelSets.delete(id);
   }
-  const wrap = document.getElementById('jd-set-list');
-  const top = wrap.scrollTop;
   populateJadwalSetSelect();
-  wrap.scrollTop = top;
   onJdSelectionChanged();
 }
 
