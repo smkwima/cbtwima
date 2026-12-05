@@ -46,3 +46,29 @@ create policy "panitia_all_test_events" on public.test_events
   for all to authenticated
   using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role::text = 'panitia'))
   with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role::text = 'panitia'));
+
+-- =====================================================================
+-- Akses GURU ke asesmen (guru juga bisa menjadwalkan sendiri).
+-- Guru boleh MELIHAT semua asesmen, tetapi hanya boleh membuat/mengubah/
+-- menghapus asesmen miliknya sendiri (kolom dibuat_oleh = akun yang login).
+-- Asesmen buatan admin/panitia tidak bisa diubah guru.
+-- =====================================================================
+alter table public.test_events
+  add column if not exists dibuat_oleh uuid default auth.uid();
+
+drop policy if exists "guru_select_test_events" on public.test_events;
+create policy "guru_select_test_events" on public.test_events
+  for select to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role::text = 'guru'));
+
+drop policy if exists "guru_write_test_events" on public.test_events;
+create policy "guru_write_test_events" on public.test_events
+  for all to authenticated
+  using (
+    dibuat_oleh = auth.uid()
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role::text = 'guru')
+  )
+  with check (
+    dibuat_oleh = auth.uid()
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role::text = 'guru')
+  );

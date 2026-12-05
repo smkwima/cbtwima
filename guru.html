@@ -366,6 +366,24 @@
 
   /* ---------- Checklist grid (kelas / peserta) ---------- */
   .chip-grid{ display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .jd-step{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .jd-step-num{ width:24px; height:24px; border-radius:50%; flex-shrink:0; background:var(--brand, var(--indigo)); color:#fff; font-size:12.5px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .jd-step-title{ font-size:14px; font-weight:700; line-height:1.3; color:var(--ink); }
+  .jd-step-sub{ font-size:12px; color:var(--slate); }
+  .jd-section{ margin-top:22px; padding-top:20px; border-top:1px dashed var(--line); }
+  fieldset.jd-fieldset{ border:0; margin:0; padding:0; min-width:0; }
+  fieldset.jd-fieldset:disabled{ opacity:.45; }
+  .jd-set-list{ display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto; }
+  .jd-set{ display:flex; align-items:flex-start; gap:12px; border:1.5px solid var(--line); border-radius:10px; padding:11px 14px; cursor:pointer; }
+  .jd-set:hover{ border-color:var(--brand, var(--indigo)); }
+  .jd-set.selected{ border-color:var(--brand, var(--indigo)); background:var(--brand-soft, var(--indigo-soft)); }
+  .jd-set input{ width:16px; height:16px; margin:3px 0 0; flex-shrink:0; accent-color:var(--brand, var(--indigo)); }
+  .jd-set-title{ font-weight:700; font-size:13.5px; word-break:break-word; }
+  .jd-set-meta{ display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:4px; font-size:12px; color:var(--slate); }
+  .jd-picked{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--brand-soft, var(--indigo-soft)); color:var(--brand, var(--indigo)); border-radius:10px; padding:10px 14px; font-size:13px; margin-top:12px; }
+  .jd-picked-chip{ display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:99px; padding:4px 6px 4px 12px; font-size:12.5px; color:var(--ink); }
+  .jd-picked-chip span{ color:var(--slate); font-size:12px; }
+  .jd-picked-chip button{ border:0; background:var(--mist); border-radius:50%; width:20px; height:20px; cursor:pointer; line-height:1; font-size:11px; color:var(--slate); padding:0; }
   .chip-check{ position:relative; }
   .chip-check input{ position:absolute; opacity:0; }
   .chip-check label{
@@ -1397,13 +1415,44 @@ D. Medan
     <!-- ---------- SUB: JADWAL SOAL ---------- -->
     <div id="sub-jadwal" class="subpanel">
       <form class="card" id="jd-form" onsubmit="return submitJadwal(event)">
-        <span class="card-title" id="jd-card-title">Buat jadwal ujian</span>
+        <span class="card-title" id="jd-card-title">Buat asesmen</span>
+
+        <div class="jd-step">
+          <span class="jd-step-num">1</span>
+          <div>
+            <div class="jd-step-title">Nama asesmen</div>
+            <div class="jd-step-sub">Beri nama asesmen yang akan dijadwalkan.</div>
+          </div>
+        </div>
         <div class="form-grid">
           <label class="field full">
-            <span>Paket soal (status Siap)</span>
-            <select id="jd-set" required></select>
-            <span class="field-hint" id="jd-set-hint"></span>
+            <input type="text" id="jd-nama" maxlength="120" placeholder="Contoh: ASTS 1 Kelas X" oninput="updateJdLock()" aria-label="Nama asesmen">
           </label>
+        </div>
+
+        <div class="jd-section">
+          <div class="jd-step">
+            <span class="jd-step-num">2</span>
+            <div>
+              <div class="jd-step-title">Pilih paket soal</div>
+              <div class="jd-step-sub">Hanya paket berstatus Siap. Centang satu atau beberapa paket.</div>
+            </div>
+          </div>
+          <div class="jd-set-list" id="jd-set-list"></div>
+          <span class="field-hint" id="jd-set-hint"></span>
+          <div class="jd-picked" id="jd-picked" style="display:none;"></div>
+        </div>
+
+        <fieldset class="jd-fieldset" id="jd-step3" disabled>
+        <div class="jd-section">
+          <div class="jd-step">
+            <span class="jd-step-num">3</span>
+            <div>
+              <div class="jd-step-title">Atur pelaksanaan</div>
+              <div class="jd-step-sub" id="jd-step3-sub">Isi nama asesmen dan pilih minimal satu paket soal untuk membuka langkah ini.</div>
+            </div>
+          </div>
+        <div class="form-grid">
           <label class="field">
             <span>Tanggal ujian</span>
             <input type="date" id="jd-tanggal" required>
@@ -1476,11 +1525,14 @@ D. Medan
           </div>
         </div>
 
+        </div>
+        </fieldset>
+
         <div class="card-actions">
           <button type="button" class="btn-ghost" id="jd-cancel-btn" style="display:none;" onclick="cancelJadwalEdit()">Batal edit</button>
           <button type="submit" class="btn-primary" id="jd-submit-btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-            Simpan Jadwal
+            <span id="jd-submit-label">Simpan Asesmen</span>
           </button>
         </div>
       </form>
@@ -2118,7 +2170,11 @@ let currentGuruNama = '';    // nama guru yang sedang login (untuk kop tanda tan
 let uploadParsed = null;       // { subjectId, judul, questions, warnings }
 let editingSetId = null;
 let editingSet = null;         // working copy while in editor
-let editingJadwalId = null;
+let editingEventId = null;      // asesmen (test_events) yang sedang diedit
+let testEvents = [];
+let eventsMissing = false;
+let jdSelSets = new Map();     // paket soal terpilih untuk asesmen ini: id -> paket
+const EVENTS_MISSING_MSG = 'Tabel asesmen belum tersedia. Minta admin menjalankan file kegiatan-tes-setup.sql di Supabase > SQL Editor, lalu muat ulang halaman.';
 let jdSelectedKelas = new Set();
 let jdSelectedPeserta = new Set();
 let allRooms = []; // daftar nama ruang dari tab Pembagian Ruang (Admin)
@@ -2135,9 +2191,30 @@ function mapSchedule(row){
     durasiMenit: row.durasi_menit, tingkat: row.tingkat, kelas: row.kelas || [], peserta: row.peserta || [],
     tanggalSelesai: row.tanggal_selesai || '', jamSelesai: row.jam_selesai || '',
     acakSoal: row.acak_soal, acakOpsi: row.acak_opsi, tampilkanNilai: row.tampilkan_nilai, token: row.token || '',
+    eventId: row.event_id || null,
     dibuatOleh: row.dibuat_oleh || null   // 'admin' = dijadwalkan oleh proktor; null = dibuat guru sendiri
   };
 }
+function mapEvent(row){
+  return {
+    id: row.id, nama: row.nama || '', tanggal: row.tanggal, jamMulai: row.jam_mulai,
+    durasiMenit: row.durasi_menit, tingkat: row.tingkat, kelas: row.kelas || [], peserta: row.peserta || [],
+    tanggalSelesai: row.tanggal_selesai || '', jamSelesai: row.jam_selesai || '',
+    acakSoal: row.acak_soal, acakOpsi: row.acak_opsi, tampilkanNilai: row.tampilkan_nilai,
+    token: row.token || '', dibuatOleh: row.dibuat_oleh || null
+  };
+}
+// kolom waktu/kelas/peserta yang sama dipakai tabel test_events dan schedules
+function eventToScheduleFields(e){
+  return {
+    tanggal: e.tanggal, jam_mulai: e.jamMulai, durasi_menit: e.durasiMenit,
+    tanggal_selesai: e.tanggalSelesai || null, jam_selesai: e.jamSelesai || null,
+    tingkat: e.tingkat || null, kelas: e.kelas, peserta: e.peserta,
+    acak_soal: !!e.acakSoal, acak_opsi: !!e.acakOpsi, tampilkan_nilai: !!e.tampilkanNilai,
+    token: e.token || null
+  };
+}
+function eventSchedules(id){ return schedules.filter(s => s.eventId === id); }
 function mapAttempt(row){
   return {
     id: row.id, scheduleId: row.schedule_id, userId: row.user_id, status: row.status,
@@ -2160,7 +2237,7 @@ async function init(){
   const anPenyusunEl = document.getElementById('an-penyusun');
   if(anPenyusunEl) anPenyusunEl.value = currentGuruNama;
 
-  const [guruRes, subjRes, usersRes, supvRes, qsRes, schRes, atRes, roomsRes] = await Promise.all([
+  const [guruRes, subjRes, usersRes, supvRes, qsRes, schRes, atRes, roomsRes, evRes] = await Promise.all([
     sb.from('profiles').select('id,nama,username,email').eq('role', 'guru'),
     sb.from('subjects').select('*'),
     sb.from('profiles').select('id,nama,username,kelas,ruang').eq('role', 'siswa'),
@@ -2168,7 +2245,8 @@ async function init(){
     sb.from('question_sets').select('*'),
     sb.from('schedules').select('*'),
     sb.from('exam_attempts').select('*'),
-    sb.from('rooms').select('*').order('nama')
+    sb.from('rooms').select('*').order('nama'),
+    sb.from('test_events').select('*')
   ]);
   guruList = guruRes.data || [];
   subjects = (subjRes.data || []).map(mapSubject);
@@ -2178,6 +2256,8 @@ async function init(){
   schedules = (schRes.data || []).map(mapSchedule);
   attempts = (atRes.data || []).map(mapAttempt);
   allRooms = (roomsRes.data || []).map(r => r.nama);
+  eventsMissing = !!evRes.error;
+  testEvents = evRes.error ? [] : (evRes.data || []).map(mapEvent);
 
   document.getElementById('noGuruNotice').style.display = 'none';
 
@@ -4126,27 +4206,92 @@ async function saveEditor(){
    JADWAL SOAL
 ============================================================ */
 function populateJadwalSetSelect(){
-  const sel = document.getElementById('jd-set');
-  const mySubjIds = mySubjects().map(s => s.id);
-  const tingkatEl = document.getElementById('jd-tingkat');
-  const tingkat = tingkatEl ? tingkatEl.value : '';
-  let ready = questionSets.filter(qs => mySubjIds.includes(qs.subjectId) && qs.status === 'siap');
-  if(tingkat) ready = ready.filter(qs => !qs.tingkat || qs.tingkat === tingkat);
+  const wrap = document.getElementById('jd-set-list');
   const hint = document.getElementById('jd-set-hint');
   const btn = document.getElementById('jd-submit-btn');
-  if(!sel) return;                 // form jadwal belum/tidak ada di halaman — tidak ada yang perlu diisi
-  if(!hint || !btn) return;
-  if(ready.length === 0){
-    sel.innerHTML = `<option value="">Belum ada paket soal berstatus Siap${tingkat ? ' untuk tingkat ' + escapeHtml(tingkat) : ''}</option>`;
-    sel.disabled = true; btn.disabled = true;
+  if(!wrap || !hint || !btn) return;   // form jadwal belum/tidak ada di halaman
+  const mySubjIds = mySubjects().map(s => s.id);
+  const ready = questionSets.filter(qs => mySubjIds.includes(qs.subjectId) && qs.status === 'siap');
+  // saat mengedit, paket terpasang tetap tampil walau statusnya sudah bukan Siap
+  const extra = Array.from(jdSelSets.values()).filter(p => !ready.some(r => r.id === p.id));
+  const rows = ready.concat(extra);
+  if(rows.length === 0){
+    wrap.innerHTML = `<div class="empty-state" style="padding:20px;"><strong>Belum ada paket soal berstatus Siap</strong></div>`;
+    btn.disabled = true;
     hint.textContent = 'Tandai paket soal sebagai "Siap" di Bank Soal sebelum dijadwalkan.';
-  } else {
-    sel.disabled = false; btn.disabled = false; hint.textContent = '';
-    sel.innerHTML = ready.map(qs => {
-      const subj = subjects.find(s => s.id === qs.subjectId);
-      return `<option value="${qs.id}">${escapeHtml(qs.judul)} — ${subj ? escapeHtml(subj.nama) : ''}${qs.tingkat ? ' (' + escapeHtml(qs.tingkat) + ')' : ''}</option>`;
-    }).join('');
+    return;
   }
+  btn.disabled = false; hint.textContent = '';
+  wrap.innerHTML = rows.map(qs => {
+    const subj = subjects.find(s => s.id === qs.subjectId);
+    const sel = jdSelSets.has(qs.id);
+    return `<label class="jd-set ${sel ? 'selected' : ''}">
+      <input type="checkbox" value="${qs.id}" ${sel ? 'checked' : ''} onchange="toggleJdSet('${qs.id}', this.checked)">
+      <div>
+        <div class="jd-set-title">${escapeHtml(qs.judul)}${qs.status !== 'siap' ? ' <span class="badge">Bukan Siap</span>' : ''}</div>
+        <div class="jd-set-meta"><span>${subj ? escapeHtml(subj.nama) : '—'}</span><span>${qs.tingkat ? 'Tingkat ' + escapeHtml(qs.tingkat) : 'Semua tingkat'}</span><span>${qs.soal.length} soal</span></div>
+      </div>
+    </label>`;
+  }).join('');
+}
+
+// tingkat yang diwajibkan oleh paket terpilih (satu asesmen hanya untuk satu tingkat)
+function jdRequiredTingkat(){
+  for(const qs of jdSelSets.values()) if(qs.tingkat) return qs.tingkat;
+  return null;
+}
+
+function toggleJdSet(id, checked){
+  if(checked){
+    const qs = questionSets.find(x => x.id === id);
+    if(!qs) return;
+    const req = jdRequiredTingkat();
+    if(qs.tingkat && req && qs.tingkat !== req){
+      alert(`Paket "${qs.judul}" untuk tingkat ${qs.tingkat}, sedangkan paket lain yang sudah dipilih untuk tingkat ${req}. Satu asesmen hanya boleh untuk satu tingkat.`);
+    } else {
+      jdSelSets.set(id, qs);
+    }
+  } else {
+    jdSelSets.delete(id);
+  }
+  const wrap = document.getElementById('jd-set-list');
+  const top = wrap.scrollTop;
+  populateJadwalSetSelect();
+  wrap.scrollTop = top;
+  onJdSelectionChanged();
+}
+
+function onJdSelectionChanged(){
+  renderJdPicked();
+  const req = jdRequiredTingkat();
+  const sel = document.getElementById('jd-tingkat');
+  if(req && sel.value !== req){ sel.value = req; onTingkatChange(); }
+  sel.disabled = !!req;
+  updateJdLock();
+}
+
+function renderJdPicked(){
+  const el = document.getElementById('jd-picked');
+  if(!el) return;
+  if(jdSelSets.size === 0){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = 'flex';
+  el.innerHTML = `<span>Paket terpilih (${jdSelSets.size}):</span>` + Array.from(jdSelSets.values()).map(qs => {
+    const subj = subjects.find(s => s.id === qs.subjectId);
+    return `<span class="jd-picked-chip"><strong>${escapeHtml(qs.judul)}</strong><span>${subj ? escapeHtml(subj.nama) : '—'}</span>` +
+      `<button type="button" onclick="toggleJdSet('${qs.id}', false)" aria-label="Lepas paket ${escapeHtml(qs.judul)}">✕</button></span>`;
+  }).join('');
+}
+
+// Langkah 3 baru terbuka setelah nama asesmen diisi dan minimal satu paket soal dipilih.
+function updateJdLock(){
+  const fs = document.getElementById('jd-step3');
+  if(!fs) return;
+  const hasNama = !!document.getElementById('jd-nama').value.trim();
+  const hasSet = jdSelSets.size > 0;
+  fs.disabled = !(hasNama && hasSet);
+  document.getElementById('jd-step3-sub').textContent = hasNama && hasSet
+    ? 'Tentukan waktu, tingkat, kelas, peserta, token, dan pengaturan lainnya.'
+    : (!hasNama && !hasSet ? 'Isi nama asesmen dan pilih minimal satu paket soal' : (!hasNama ? 'Isi nama asesmen' : 'Pilih minimal satu paket soal')) + ' untuk membuka langkah ini.';
 }
 
 /* ---------- Daftar Soal Siap ---------- */
@@ -4196,14 +4341,7 @@ function openEditorFromReady(id){
 
 function goToJadwalWithSet(id){
   document.querySelectorAll('.subtabs .subtab')[2].click();
-  const qs = questionSets.find(x => x.id === id);
-  const tkEl = document.getElementById('jd-tingkat');
-  if(qs && qs.tingkat && tkEl && tkEl.value !== qs.tingkat){
-    tkEl.value = qs.tingkat;
-    onTingkatChange();
-  }
-  const sel = document.getElementById('jd-set');
-  if(sel) sel.value = id;
+  if(!jdSelSets.has(id)) toggleJdSet(id, true);
 }
 
 /* ---------- Tingkat (X/XI/XII) dari nama kelas ---------- */
@@ -4226,7 +4364,6 @@ function onTingkatChange(){
   jdSelectedPeserta = new Set();
   const tingkat = document.getElementById('jd-tingkat').value;
   const grid = document.getElementById('jd-kelas-grid');
-  populateJadwalSetSelect();
   if(!tingkat){ grid.innerHTML = ''; renderPesertaList(); return; }
   const kelasSet = new Set(users.filter(u => extractTingkat(u.kelas) === tingkat).map(u => u.kelas));
   grid.innerHTML = Array.from(kelasSet).sort().map(k => {
@@ -4275,7 +4412,17 @@ let jdSaving = false;
 async function submitJadwal(event){
   event.preventDefault();
   if(jdSaving) return false;
-  if(!document.getElementById('jd-set').value){ alert('Pilih paket soal terlebih dahulu.'); return false; }
+  if(eventsMissing){ alert(EVENTS_MISSING_MSG); return false; }
+  const nama = document.getElementById('jd-nama').value.trim();
+  if(!nama){ alert('Isi nama asesmen.'); return false; }
+  if(jdSelSets.size === 0){ alert('Pilih minimal satu paket soal.'); return false; }
+  const tanggal = document.getElementById('jd-tanggal').value;
+  const jam = document.getElementById('jd-jam').value;
+  if(!tanggal || !jam){ alert('Isi tanggal dan jam mulai ujian.'); return false; }
+  const tingkat = document.getElementById('jd-tingkat').value;
+  if(!tingkat){ alert('Pilih tingkat terlebih dahulu.'); return false; }
+  const reqTingkat = jdRequiredTingkat();
+  if(reqTingkat && tingkat !== reqTingkat){ alert(`Paket soal yang dipilih untuk tingkat ${reqTingkat}.`); return false; }
   if(jdSelectedKelas.size === 0){ alert('Pilih minimal satu kelas.'); return false; }
   // hanya peserta dari kelas yang masih dipilih
   const pesertaValid = new Set(users.filter(u => jdSelectedKelas.has(u.kelas)).map(u => u.id));
@@ -4286,47 +4433,81 @@ async function submitJadwal(event){
   let tglSelesaiVal = document.getElementById('jd-tanggal-selesai').value;
   const jamSelesaiVal = document.getElementById('jd-jam-selesai').value;
   // jam selesai tanpa tanggal selesai: anggap selesai di hari yang sama dengan ujian
-  if(!tglSelesaiVal && jamSelesaiVal) tglSelesaiVal = document.getElementById('jd-tanggal').value;
+  if(!tglSelesaiVal && jamSelesaiVal) tglSelesaiVal = tanggal;
   if(tglSelesaiVal){
-    const mulaiDt = new Date(document.getElementById('jd-tanggal').value + 'T' + (document.getElementById('jd-jam').value || '00:00'));
+    const mulaiDt = new Date(tanggal + 'T' + (jam || '00:00'));
     const selesaiDt = new Date(tglSelesaiVal + 'T' + (jamSelesaiVal || '23:59'));
     if(selesaiDt <= mulaiDt){ alert('Jadwal selesai harus setelah jam mulai ujian.'); return false; }
   }
   const record = {
-    questionSetId: document.getElementById('jd-set').value,
-    tanggal: document.getElementById('jd-tanggal').value,
-    jamMulai: document.getElementById('jd-jam').value,
-    durasiMenit: durasiVal,
-    tanggalSelesai: tglSelesaiVal || null,
-    jamSelesai: document.getElementById('jd-jam-selesai').value || null,
-    tingkat: document.getElementById('jd-tingkat').value,
-    kelas: Array.from(jdSelectedKelas),
-    peserta: Array.from(jdSelectedPeserta),
+    nama, tanggal, jamMulai: jam, durasiMenit: durasiVal,
+    tanggalSelesai: tglSelesaiVal || null, jamSelesai: jamSelesaiVal || null,
+    tingkat, kelas: Array.from(jdSelectedKelas), peserta: Array.from(jdSelectedPeserta),
     acakSoal: document.getElementById('jd-acak-soal').checked,
     acakOpsi: document.getElementById('jd-acak-opsi').checked,
     tampilkanNilai: document.getElementById('jd-tampil-nilai').checked,
     token: document.getElementById('jd-token').value.trim()
   };
-  const dbRecord = {
-    question_set_id: record.questionSetId, tanggal: record.tanggal, jam_mulai: record.jamMulai,
-    durasi_menit: record.durasiMenit, tanggal_selesai: record.tanggalSelesai, jam_selesai: record.jamSelesai,
-    tingkat: record.tingkat, kelas: record.kelas, peserta: record.peserta,
-    acak_soal: record.acakSoal, acak_opsi: record.acakOpsi, tampilkan_nilai: record.tampilkanNilai,
-    token: record.token || null
-  };
+
+  const wasEditing = !!editingEventId;
+  const linked = wasEditing ? eventSchedules(editingEventId) : [];
+  const removed = linked.filter(s => !jdSelSets.has(s.questionSetId));
+  if(linked.length){
+    let msg = `Asesmen ini sudah punya ${linked.length} paket soal terpasang. Perubahan waktu, kelas, peserta, token, dan pengaturan ikut diterapkan ke jadwal ujian tersebut.`;
+    if(removed.length){
+      const names = removed.map(s => { const q = questionSets.find(x => x.id === s.questionSetId); return '• ' + (q ? q.judul : 'Paket dihapus'); }).join('\n');
+      msg += `\n\nPaket yang dilepas (jadwal ujian dan tokennya ikut terhapus):\n${names}`;
+    }
+    if(!confirm(msg + '\n\nLanjutkan?')) return false;
+  }
+
   const btn = document.getElementById('jd-submit-btn');
   jdSaving = true; if(btn) btn.disabled = true;
+  const warns = [];
+  let toAddCount = 0;
   try{
-    if(editingJadwalId){
-      const { error } = await sb.from('schedules').update(dbRecord).eq('id', editingJadwalId);
-      if(error){ alert(error.message); return false; }
-      const idx = schedules.findIndex(s => s.id === editingJadwalId);
-      if(idx > -1) schedules[idx] = { ...schedules[idx], ...record };
-    } else {
-      const { data, error } = await sb.from('schedules').insert(dbRecord).select().single();
-      if(error){ alert(error.message); return false; }
-      schedules.push(mapSchedule(data));
+    const dbRecord = { nama, ...eventToScheduleFields(record) };
+    const result = wasEditing
+      ? await sb.from('test_events').update(dbRecord).eq('id', editingEventId).select().single()
+      : await sb.from('test_events').insert(dbRecord).select().single();
+    if(result.error){
+      alert('Asesmen gagal disimpan: ' + result.error.message + (/row-level security|policy/i.test(result.error.message) ? '\n\nMinta admin menjalankan ulang file kegiatan-tes-setup.sql (versi terbaru) di Supabase > SQL Editor.' : ''));
+      return false;
     }
+    const saved = mapEvent(result.data);
+
+    if(wasEditing){
+      if(removed.length){
+        const del = await sb.from('schedules').delete().in('id', removed.map(s => s.id));
+        if(del.error) warns.push('Paket yang dilepas gagal dihapus: ' + del.error.message);
+      }
+      if(linked.length > removed.length){
+        const up = await sb.from('schedules').update(eventToScheduleFields(saved)).eq('event_id', saved.id);
+        if(up.error) warns.push('Jadwal ujian terkait gagal diperbarui: ' + up.error.message);
+      }
+    }
+
+    // paket soal baru -> satu jadwal ujian per paket
+    const have = new Set(linked.filter(s => jdSelSets.has(s.questionSetId)).map(s => s.questionSetId));
+    const toAdd = Array.from(jdSelSets.keys()).filter(qid => !have.has(qid));
+    toAddCount = toAdd.length;
+    if(toAdd.length){
+      const rows = toAdd.map(qid => ({ question_set_id: qid, event_id: saved.id, ...eventToScheduleFields(saved) }));
+      const ins = await sb.from('schedules').insert(rows);
+      if(ins.error){
+        if(!wasEditing){
+          await sb.from('test_events').delete().eq('id', saved.id); // batalkan agar tidak ada asesmen tanpa soal
+          alert('Asesmen gagal disimpan: paket soal tidak dapat dipasang. ' + ins.error.message);
+          return false;
+        }
+        warns.push('Paket soal baru gagal dipasang: ' + ins.error.message);
+      }
+    }
+
+    const sr = await sb.from('schedules').select('*');
+    if(!sr.error) schedules = (sr.data || []).map(mapSchedule);
+    const idx = testEvents.findIndex(x => x.id === saved.id);
+    if(idx > -1) testEvents[idx] = saved; else testEvents.push(saved);
   } finally {
     jdSaving = false; if(btn) btn.disabled = false;
   }
@@ -4334,19 +4515,26 @@ async function submitJadwal(event){
   renderJadwalList();
   renderTokenView();
   populateRekapJadwalSelect();
+  showToast(wasEditing ? '✓ Asesmen diperbarui' : `✓ Asesmen tersimpan (${toAddCount} paket soal)`, '');
+  if(warns.length) alert(warns.join('\n'));
   return false;
 }
 
 function cancelJadwalEdit(){
-  editingJadwalId = null;
+  editingEventId = null;
   document.getElementById('jd-form').reset();
   jdSelectedKelas = new Set();
   jdSelectedPeserta = new Set();
+  jdSelSets = new Map();
   document.getElementById('jd-kelas-grid').innerHTML = '';
   document.getElementById('jd-token').value = '';
+  document.getElementById('jd-tingkat').disabled = false;
   renderPesertaList();
-  populateJadwalSetSelect();   // daftar paket kembali tanpa filter tingkat lama
-  document.getElementById('jd-card-title').textContent = 'Buat jadwal ujian';
+  populateJadwalSetSelect();
+  renderJdPicked();
+  updateJdLock();
+  document.getElementById('jd-card-title').textContent = 'Buat asesmen';
+  document.getElementById('jd-submit-label').textContent = 'Simpan Asesmen';
   document.getElementById('jd-cancel-btn').style.display = 'none';
 }
 
@@ -4357,54 +4545,83 @@ function generateJdToken(){
   document.getElementById('jd-token').value = out;
 }
 
-function editJadwal(id){
+async function editJadwal(id){
   const j = schedules.find(x => x.id === id);
   if(!j) return;
-  editingJadwalId = id;
-  document.getElementById('jd-tanggal').value = j.tanggal;
-  document.getElementById('jd-jam').value = j.jamMulai;
-  document.getElementById('jd-durasi').value = j.durasiMenit;
-  document.getElementById('jd-tanggal-selesai').value = j.tanggalSelesai || '';
-  document.getElementById('jd-jam-selesai').value = j.jamSelesai || '';
-  document.getElementById('jd-tingkat').value = j.tingkat;
-  onTingkatChange();
-  // pilih paket SETELAH daftar paket dibangun ulang oleh onTingkatChange(); kalau sebelumnya,
-  // pilihan hilang dan edit jadwal diam-diam berpindah ke paket pertama di daftar.
-  const setSel = document.getElementById('jd-set');
-  setSel.value = j.questionSetId;
-  if(setSel.value !== j.questionSetId){
-    const qsOld = questionSets.find(x => x.id === j.questionSetId);
-    if(qsOld){
-      const o = document.createElement('option');
-      o.value = qsOld.id; o.textContent = qsOld.judul + ' (tidak berstatus Siap)';
-      setSel.appendChild(o);
-      setSel.disabled = false;
-      setSel.value = qsOld.id;
-      const b = document.getElementById('jd-submit-btn'); if(b) b.disabled = false;
-    }
+  let ev = j.eventId ? testEvents.find(e => e.id === j.eventId) : null;
+  if(ev && ev.dibuatOleh !== selectedGuruId){
+    alert('Asesmen ini dibuat oleh admin/panitia sehingga hanya bisa diubah dari akun mereka. Anda tetap bisa menghapus jadwal ujian paket Anda dari daftar.');
+    return;
   }
-  j.kelas.forEach(k => {
-    const id2 = 'kelas-' + k.replace(/\W+/g, '');
-    const el = document.getElementById(id2);
+  if(!ev){
+    // jadwal lama (dibuat sebelum ada asesmen): jadikan asesmen dulu agar bisa diedit
+    if(eventsMissing){ alert(EVENTS_MISSING_MSG); return; }
+    if(!confirm('Jadwal ini dibuat sebelum ada asesmen. Jadikan asesmen dulu agar bisa diedit? Jadwal ujian siswa tidak berubah.')) return;
+    const qs = questionSets.find(x => x.id === j.questionSetId);
+    const ins = await sb.from('test_events').insert({ nama: qs ? qs.judul : 'Asesmen ' + j.tanggal, ...eventToScheduleFields(j) }).select().single();
+    if(ins.error){ alert(ins.error.message); return; }
+    const upd = await sb.from('schedules').update({ event_id: ins.data.id }).eq('id', j.id);
+    if(upd.error){ alert(upd.error.message); return; }
+    ev = mapEvent(ins.data);
+    testEvents.push(ev);
+    j.eventId = ev.id;
+    renderJadwalList();
+  }
+  loadEventToForm(ev);
+}
+
+function loadEventToForm(ev){
+  cancelJadwalEdit();
+  editingEventId = ev.id;
+  document.getElementById('jd-nama').value = ev.nama || '';
+  document.getElementById('jd-tanggal').value = ev.tanggal;
+  document.getElementById('jd-jam').value = String(ev.jamMulai || '').slice(0, 5);
+  document.getElementById('jd-durasi').value = ev.durasiMenit;
+  document.getElementById('jd-tanggal-selesai').value = ev.tanggalSelesai || '';
+  document.getElementById('jd-jam-selesai').value = String(ev.jamSelesai || '').slice(0, 5);
+
+  // paket soal yang sudah terpasang pada asesmen ini
+  eventSchedules(ev.id).forEach(sc => {
+    const qs = questionSets.find(x => x.id === sc.questionSetId);
+    if(qs) jdSelSets.set(qs.id, qs);
+  });
+  populateJadwalSetSelect();
+  onJdSelectionChanged();
+
+  document.getElementById('jd-tingkat').value = ev.tingkat || '';
+  onTingkatChange();
+  (ev.kelas || []).forEach(k => {
+    const el = document.getElementById('kelas-' + k.replace(/\W+/g, ''));
     if(el){ el.checked = true; onKelasToggle(k, true); }
   });
-  jdSelectedPeserta = new Set(j.peserta);
+  jdSelectedPeserta = new Set(ev.peserta);
   renderPesertaList();
-  document.getElementById('jd-acak-soal').checked = j.acakSoal;
-  document.getElementById('jd-acak-opsi').checked = j.acakOpsi;
-  document.getElementById('jd-tampil-nilai').checked = j.tampilkanNilai;
-  document.getElementById('jd-token').value = j.token || '';
-  document.getElementById('jd-card-title').textContent = 'Edit jadwal ujian';
+  document.getElementById('jd-acak-soal').checked = !!ev.acakSoal;
+  document.getElementById('jd-acak-opsi').checked = !!ev.acakOpsi;
+  document.getElementById('jd-tampil-nilai').checked = !!ev.tampilkanNilai;
+  document.getElementById('jd-token').value = ev.token || '';
+  updateJdLock();
+  document.getElementById('jd-card-title').textContent = 'Edit asesmen';
+  document.getElementById('jd-submit-label').textContent = 'Simpan Perubahan';
   document.getElementById('jd-cancel-btn').style.display = 'inline';
   document.getElementById('jd-form').scrollIntoView({ behavior:'smooth' });
 }
 
 async function deleteJadwal(id){
   if(!confirm('Hapus jadwal ujian ini?')) return;
+  const j = schedules.find(s => s.id === id);
   const { error } = await sb.from('schedules').delete().eq('id', id);
   if(error){ alert(error.message); return; }
   schedules = schedules.filter(s => s.id !== id);
-  if(editingJadwalId === id) cancelJadwalEdit();
+  // asesmen milik guru ini yang tidak punya paket soal lagi ikut dibersihkan
+  if(j && j.eventId && !eventSchedules(j.eventId).length){
+    const ev = testEvents.find(e => e.id === j.eventId);
+    if(ev && ev.dibuatOleh === selectedGuruId){
+      const r = await sb.from('test_events').delete().eq('id', ev.id);
+      if(!r.error) testEvents = testEvents.filter(e => e.id !== ev.id);
+    }
+    if(editingEventId === j.eventId) cancelJadwalEdit();
+  }
   renderJadwalList();
   renderTokenView();
   populateRekapJadwalSelect();
@@ -4447,16 +4664,17 @@ function renderJadwalList(){
   document.getElementById('jd-count').textContent = mine.length + ' jadwal ujian';
   const wrap = document.getElementById('jd-table-wrap');
   if(mine.length === 0){
-    wrap.innerHTML = `<div class="empty-state"><strong>Belum ada jadwal</strong>Buat jadwal ujian lewat formulir di atas.</div>`;
+    wrap.innerHTML = `<div class="empty-state"><strong>Belum ada jadwal</strong>Buat asesmen lewat formulir di atas.</div>`;
     return;
   }
   wrap.innerHTML = `<table>
-    <thead><tr><th>Paket soal</th><th>Tanggal</th><th>Kelas</th><th>Peserta</th><th>Token</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Asesmen</th><th>Paket soal</th><th>Tanggal</th><th>Kelas</th><th>Peserta</th><th>Token</th><th>Status</th><th></th></tr></thead>
     <tbody>
       ${mine.slice().sort((a,b)=>(b.tanggal+b.jamMulai).localeCompare(a.tanggal+a.jamMulai)).map(j => {
         const qs = questionSets.find(x => x.id === j.questionSetId);
         const st = getJadwalStatus(j);
         return `<tr>
+          <td data-label="Asesmen">${(() => { const ev = j.eventId ? testEvents.find(e => e.id === j.eventId) : null; return ev ? escapeHtml(ev.nama) : '<span class="cell-muted">—</span>'; })()}</td>
           <td data-label="Paket soal" class="cell-primary"><div>${qs ? escapeHtml(qs.judul) : 'Paket dihapus'}${j.dibuatOleh === 'admin' ? `<div class="jd-by"><span class="badge badge-proktor" title="Jadwal ini dibuat oleh proktor melalui halaman admin">Dijadwalkan oleh proktor (admin)</span></div>` : ''}</div></td>
           <td data-label="Tanggal">${escapeHtml(j.tanggal)} · ${escapeHtml(j.jamMulai)}${j.tanggalSelesai ? `<br><span class="cell-muted" style="font-size:12px;">s.d. ${escapeHtml(j.tanggalSelesai)} ${escapeHtml(j.jamSelesai || '23:59')}</span>` : ''}</td>
           <td data-label="Kelas" class="cell-muted">${j.kelas.map(escapeHtml).join(', ')}</td>
