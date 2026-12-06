@@ -4520,6 +4520,8 @@ async function submitJadwal(event){
   renderJadwalList();
   renderTokenView();
   populateRekapJadwalSelect();
+  populateAnalisisJadwalSelect();
+  populateNilaiJadwalSelect();
   showToast(wasEditing ? '✓ Asesmen diperbarui' : `✓ Asesmen tersimpan (${toAddCount} paket soal)`, '');
   if(warns.length) alert(warns.join('\n'));
   return false;
@@ -4630,6 +4632,8 @@ async function deleteJadwal(id){
   renderJadwalList();
   renderTokenView();
   populateRekapJadwalSelect();
+  populateAnalisisJadwalSelect();
+  populateNilaiJadwalSelect();
 }
 
 function getJadwalStatus(j){
@@ -4927,14 +4931,15 @@ function populateRekapJadwalSelect(){
   const mySetIds = questionSets.filter(qs => mySubjIds.includes(qs.subjectId)).map(qs => qs.id);
   const mine = schedules.filter(s => mySetIds.includes(s.questionSetId));
   const sel = document.getElementById('rk-jadwal');
+  const current = sel.value;
   if(mine.length === 0){
     sel.innerHTML = `<option value="">Belum ada jadwal ujian</option>`;
     return;
   }
-  sel.innerHTML = mine.slice().sort((a,b)=>(b.tanggal+b.jamMulai).localeCompare(a.tanggal+a.jamMulai)).map(j => {
-    const qs = questionSets.find(x => x.id === j.questionSetId);
-    return `<option value="${j.id}">${qs ? escapeHtml(qs.judul) : 'Paket dihapus'} — ${escapeHtml(j.tanggal)}</option>`;
-  }).join('');
+  sel.innerHTML = mine.slice().sort((a,b)=>(b.tanggal+b.jamMulai).localeCompare(a.tanggal+a.jamMulai)).map(j =>
+    `<option value="${j.id}">${escapeHtml(anJadwalLabel(j))}</option>`
+  ).join('');
+  if(mine.some(j => j.id === current)) sel.value = current;
 }
 
 // Isi Tahun Ajaran default berdasarkan tanggal sekarang (bisa diubah manual oleh guru)
@@ -4981,8 +4986,7 @@ function renderRekap(){
   }
   const j = schedules.find(x => x.id === jid);
   if(!j) return;
-  const qs = questionSets.find(x => x.id === j.questionSetId);
-  const jadwalLabel = `${qs ? qs.judul : 'Paket dihapus'} — ${j.tanggal}`;
+  const jadwalLabel = anJadwalLabel(j);
 
   const allRows = j.peserta.map(uid => {
     const u = users.find(x => x.id === uid);
@@ -5415,7 +5419,17 @@ function anBuildView(j, kelasKey, kkm){
 
 function anJadwalLabel(j){
   const qs = questionSets.find(x => x.id === j.questionSetId);
-  return `${qs ? qs.judul : 'Paket dihapus'} — ${j.tanggal}`;
+  const paket = qs ? qs.judul : 'Paket dihapus';
+  const ev = j.eventId ? testEvents.find(e => e.id === j.eventId) : null;
+  if(ev && ev.nama){
+    // Nama ujian = nama asesmen yang dijadwalkan. Judul paket soal ditambahkan hanya
+    // bila asesmen yang sama memuat lebih dari satu paket milik guru ini (agar tidak ambigu).
+    const mySubjIds = mySubjects().map(x => x.id);
+    const mySetIds = questionSets.filter(q => mySubjIds.includes(q.subjectId)).map(q => q.id);
+    const sibling = schedules.filter(x => x.eventId === ev.id && mySetIds.includes(x.questionSetId));
+    return sibling.length > 1 ? `${ev.nama} — ${paket} — ${j.tanggal}` : `${ev.nama} — ${j.tanggal}`;
+  }
+  return `${paket} — ${j.tanggal}`;
 }
 
 function anGetKKM(){
