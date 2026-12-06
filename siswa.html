@@ -1614,7 +1614,7 @@ async function proceedEnterExamInner(scheduleId){
 
   // pulihkan jawaban dari cadangan perangkat bila lebih baru (mis. halaman di-refresh saat offline)
   const bk = lsGet(BACKUP_PREFIX + at.id);
-  dirty = false; examFinished = false; submitState = 'idle'; submitAttemptNo = 0; submitAuto = false;
+  dirty = false; examFinished = false; submitState = 'idle'; submitAttemptNo = 0; submitAuto = false; backupFailCount = 0; clearTimeout(checkpointTimer); checkpointTimer = null;
   if(bk && bk.jawaban && typeof bk.jawaban === 'object'){
     at.jawaban = Object.assign({}, at.jawaban, bk.jawaban);
     if(bk.ragu && typeof bk.ragu === 'object') at.ragu = Object.assign({}, at.ragu, bk.ragu);
@@ -1905,12 +1905,14 @@ const ACTIVE_PREFIX  = 'ujian_active_';    // penanda ujian yang sedang dikerjak
 const PROFILE_TTL_MS = 6 * 3600 * 1000;    // profil dipakai ulang 6 jam
 const STATIC_TTL_MS  = 5 * 60 * 1000;      // jadwal/mapel dipakai ulang 5 menit (tanpa batas bila sedang ujian)
 const QS_TTL_MS      = 2 * 3600 * 1000;    // soal dipakai ulang 2 jam (tanpa batas bila sedang ujian)
-/* Jawaban HANYA disimpan di perangkat dan dikirim sekali saat selesai.
-   Isi dengan angka milidetik (mis. 300000 = 5 menit) bila ingin ada checkpoint ke server secara berkala
-   (berguna agar pengawas melihat jumlah soal terjawab); 0 = nonaktif (paling hemat request). */
-const SERVER_AUTOSAVE_MS = 0;
+/* Jawaban disimpan di perangkat setiap kali dijawab (tanpa request), lalu DICADANGKAN ke database
+   secara berkala. Cadangan hanya dikirim bila ada jawaban baru sejak cadangan terakhir, dengan jeda
+   acak tambahan agar 300 siswa tidak mengirim bersamaan. 300000 = 5 menit; 0 = nonaktif.
+   Beban: ~1 request kecil per siswa per 5 menit (300 siswa = rata-rata sekitar 1 request/detik). */
+const SERVER_AUTOSAVE_MS = 300000;
+const SERVER_AUTOSAVE_JITTER_MS = 60000;   // tambahan acak 0-60 detik per siswa
 let checkpointTimer = null;
-let dirty = false, saveChain = Promise.resolve(), saveRetryTimer = null, examFinished = false;
+let dirty = false, saveChain = Promise.resolve(), saveRetryTimer = null, examFinished = false, backupFailCount = 0;
 let submitState = 'idle';          // idle | sending | failed
 let submitAuto = false;            // true bila dipicu waktu habis
 let submitAttemptNo = 0;
@@ -1955,7 +1957,8 @@ function persistAnswer(){
   saveLocalBackup();                       // jawaban disimpan di perangkat (tanpa request ke server)
   setSaveStatus('ok', '✓ Jawaban tersimpan di perangkat');
   if(SERVER_AUTOSAVE_MS > 0 && !checkpointTimer){     // opsional: checkpoint berkala ke server
-    checkpointTimer = setTimeout(() => { checkpointTimer = null; dirty = true; flushAnswers(); }, SERVER_AUTOSAVE_MS);
+    const wait = SERVER_AUTOSAVE_MS + Math.random() * SERVER_AUTOSAVE_JITTER_MS;
+    checkpointTimer = setTimeout(() => { checkpointTimer = null; dirty = true; flushAnswers(); }, wait);
   }
 }
 
@@ -1970,18 +1973,24 @@ async function doSaveAnswers(){
   dirty = false;
   try{
     const { data, error } = await withTimeout(
-      sb.from('exam_attempts').update(snapshot).eq('id', attempt.id).select('id'), NET_TIMEOUT_MS);
+      // hanya menimpa attempt yang masih berjalan: cadangan tidak akan pernah menimpa jawaban final
+      sb.from('exam_attempts').update(snapshot).eq('id', attempt.id).eq('status', 'mengerjakan').select('id'), NET_TIMEOUT_MS);
     if(error) throw error;
     if(!data || !data.length) throw new Error('Server tidak menerima penyimpanan jawaban.');
-    if(!dirty){ setSaveStatus('ok', '✓ Jawaban tersimpan otomatis'); }
+    backupFailCount = 0;
+    const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    if(!dirty){ setSaveStatus('ok', '✓ Cadangan ke server tersimpan pukul ' + jam); }
     clearTimeout(saveRetryTimer);
     return true;
   }catch(e){
+    if(examFinished) return false;         // sudah dikumpulkan: pengiriman final yang berlaku
     dirty = true;                          // tandai belum tersimpan -> dicoba lagi
     console.error('Autosave gagal:', e);
-    setSaveStatus('fail', '⚠ Belum tersimpan ke server — ' + friendlyError(e) + ' (jawaban aman di perangkat, mencoba lagi…)');
+    setSaveStatus('fail', '⚠ Cadangan ke server belum berhasil — ' + friendlyError(e) + ' (jawaban tetap aman di perangkat, mencoba lagi…)');
     clearTimeout(saveRetryTimer);
-    saveRetryTimer = setTimeout(flushAnswers, 5000);
+    // jeda makin lama (10 dtk -> maks 30 dtk) + acak 0-5 dtk, agar server tidak dibanjiri saat gangguan
+    backupFailCount++;
+    saveRetryTimer = setTimeout(flushAnswers, Math.min(10000 * backupFailCount, 30000) + Math.random() * 5000);
     return false;
   }
 }
@@ -2460,6 +2469,7 @@ async function runSubmit(auto){
     if(!liveExam) return;
     showSubmitStatus('sending');
   }
+  try{ await Promise.race([saveChain, sleep(3000)]); }catch(e){}   // tunggu cadangan yang sedang berjalan (maks 3 dtk)
   const res = await submitAttempt(liveExam.attempt, liveExam.schedule);
   if(res.ok){
     submitState = 'idle'; submitAttemptNo = 0;
