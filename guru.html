@@ -1043,6 +1043,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
       Penyusunan Soal
     </button>
+    <button type="button" class="tab" data-panel="panel-jadwal" onclick="showPanel('panel-jadwal', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      Penjadwalan Ujian
+    </button>
     <button type="button" class="tab" data-panel="panel-submit" id="nav-submit" style="display:none;" onclick="showPanel('panel-submit', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8"/><path d="m9 17 2 2 4-4"/></svg>
       Pantau Pengumpulan
@@ -1102,7 +1106,7 @@
           <div class="stat-sub" id="stat-draft-sub">paket soal</div>
         </div>
       </button>
-      <button type="button" class="stat-card s-jadwal" onclick="openAsesmenSubtab('sub-jadwal')">
+      <button type="button" class="stat-card s-jadwal" onclick="showPanel('panel-jadwal', null)">
         <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
         <div>
           <div class="stat-num" id="stat-jadwal">–</div>
@@ -1118,7 +1122,16 @@
           <div class="tile-name">Penyusunan Soal</div>
         </div>
         <div class="tile-body">
-          <p>Susun paket soal dari file Word atau sunting manual di bank soal, lalu jadwalkan pelaksanaan ujiannya.</p>
+          <p>Buat soal dari file Word atau secara manual, kelola bank soal dan edit, serta lihat daftar soal siap.</p>
+        </div>
+      </div>
+      <div class="module-tile" onclick="showPanel('panel-jadwal', this)">
+        <div class="tile-head">
+          <div class="tile-icon bg-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+          <div class="tile-name">Penjadwalan Ujian</div>
+        </div>
+        <div class="tile-body">
+          <p>Jadwalkan paket soal yang sudah siap: pilih kelas, waktu, token, dan pengaturan pelaksanaan ujiannya.</p>
         </div>
       </div>
       <div class="module-tile" id="tile-submit" style="display:none;" onclick="showPanel('panel-submit', this)">
@@ -1173,7 +1186,7 @@
   <section id="panel-asesmen" class="panel">
     <div class="section-head">
       <h1>Penyusunan Soal</h1>
-      <p>Buat soal secara manual, unggah file Word, atau tempel teks soal, lalu jadwalkan ujiannya.</p>
+      <p>Buat soal secara manual, unggah file Word, atau tempel teks soal. Soal yang sudah siap dijadwalkan di menu Penjadwalan Ujian.</p>
     </div>
 
     <div class="subtabs">
@@ -1184,10 +1197,6 @@
       <button class="subtab" onclick="showSubtab('sub-bank', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h13v14H6a2 2 0 0 0-2 2Z"/><path d="M4 19.5A2 2 0 0 0 6 21h13"/></svg>
         Bank Soal &amp; Edit
-      </button>
-      <button class="subtab" onclick="showSubtab('sub-jadwal', this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-        Jadwal Soal
       </button>
       <button class="subtab" id="subtab-siap" onclick="showSubtab('sub-siap', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -1412,141 +1421,6 @@ D. Medan
       </div>
     </div>
 
-    <!-- ---------- SUB: JADWAL SOAL ---------- -->
-    <div id="sub-jadwal" class="subpanel">
-      <form class="card" id="jd-form" onsubmit="return submitJadwal(event)">
-        <span class="card-title" id="jd-card-title">Buat asesmen</span>
-
-        <div class="jd-step">
-          <span class="jd-step-num">1</span>
-          <div>
-            <div class="jd-step-title">Nama asesmen</div>
-            <div class="jd-step-sub">Beri nama asesmen yang akan dijadwalkan.</div>
-          </div>
-        </div>
-        <div class="form-grid">
-          <label class="field full">
-            <input type="text" id="jd-nama" maxlength="120" placeholder="Contoh: ASTS 1 Kelas X" oninput="updateJdLock()" aria-label="Nama asesmen">
-          </label>
-        </div>
-
-        <div class="jd-section">
-          <div class="jd-step">
-            <span class="jd-step-num">2</span>
-            <div>
-              <div class="jd-step-title">Pilih paket soal</div>
-              <div class="jd-step-sub">Hanya paket berstatus Siap. Pilih dari dropdown; ulangi untuk menambah paket lain.</div>
-            </div>
-          </div>
-          <label class="field full" style="margin-bottom:0;">
-            <select id="jd-set-select" onchange="onJdSetSelect(this)" aria-label="Pilih paket soal"></select>
-          </label>
-          <span class="field-hint" id="jd-set-hint"></span>
-          <div class="jd-picked" id="jd-picked" style="display:none;"></div>
-        </div>
-
-        <fieldset class="jd-fieldset" id="jd-step3" disabled>
-        <div class="jd-section">
-          <div class="jd-step">
-            <span class="jd-step-num">3</span>
-            <div>
-              <div class="jd-step-title">Atur pelaksanaan</div>
-              <div class="jd-step-sub" id="jd-step3-sub">Isi nama asesmen dan pilih minimal satu paket soal untuk membuka langkah ini.</div>
-            </div>
-          </div>
-        <div class="form-grid">
-          <label class="field">
-            <span>Tanggal ujian</span>
-            <input type="date" id="jd-tanggal" required>
-          </label>
-          <label class="field">
-            <span>Jam mulai</span>
-            <input type="time" id="jd-jam" required>
-          </label>
-          <label class="field">
-            <span>Durasi (menit)</span>
-            <input type="number" id="jd-durasi" min="5" step="5" placeholder="Contoh: 90" required>
-          </label>
-          <label class="field">
-            <span>Tanggal selesai (opsional)</span>
-            <input type="date" id="jd-tanggal-selesai">
-            <span class="field-hint">Kosongkan agar ujian selesai sesuai durasi.</span>
-          </label>
-          <label class="field">
-            <span>Jam selesai (opsional)</span>
-            <input type="time" id="jd-jam-selesai">
-            <span class="field-hint">Kosongkan agar ujian selesai sesuai durasi.</span>
-          </label>
-          <div class="field full field-hint" style="margin-top:-6px;">
-            Jika diisi, siswa tetap bisa mulai/melanjutkan ujian sampai batas tanggal &amp; jam ini,
-            walaupun durasi sejak jam mulai sudah lewat. Durasi pengerjaan tiap siswa tetap dihitung
-            sesuai "Durasi (menit)" dari saat siswa itu mulai mengerjakan.
-          </div>
-          <label class="field">
-            <span>Tingkat</span>
-            <select id="jd-tingkat" onchange="onTingkatChange()" required></select>
-          </label>
-          <label class="field full">
-            <span>Kelas</span>
-            <div class="chip-grid" id="jd-kelas-grid"></div>
-          </label>
-          <label class="field full">
-            <span>Token ujian (opsional)</span>
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="jd-token" placeholder="Kosongkan jika tidak perlu token" maxlength="30" style="flex:1;">
-              <button type="button" class="btn-secondary" onclick="generateJdToken()">Acak</button>
-            </div>
-            <span class="field-hint">Jika diisi, siswa wajib memasukkan token ini sebelum mulai mengerjakan.</span>
-          </label>
-          <label class="field full">
-            <span>Peserta</span>
-            <div class="peserta-toolbar">
-              <span id="jd-peserta-count">0 peserta dipilih</span>
-              <div>
-                <button type="button" onclick="togglePesertaAll(true)">Pilih semua</button> ·
-                <button type="button" onclick="togglePesertaAll(false)">Kosongkan</button>
-              </div>
-            </div>
-            <div class="peserta-list" id="jd-peserta-list"></div>
-          </label>
-        </div>
-
-        <div class="card" style="background:var(--mist); border-style:dashed; margin-top:16px; margin-bottom:0;">
-          <span class="card-title" style="color:var(--ink);">Pengaturan soal</span>
-          <div class="toggle-row">
-            <div class="toggle-row-text"><strong>Acak urutan soal</strong><span>Setiap peserta mendapat urutan soal berbeda — soal yang berbagi teks bacaan/referensi yang sama tetap dikelompokkan berurutan, tidak akan tercampur dengan soal nomor lain</span></div>
-            <label class="switch"><input type="checkbox" id="jd-acak-soal"><span class="switch-track"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div class="toggle-row-text"><strong>Acak urutan opsi jawaban</strong><span>Urutan A/B/C/D/E diacak per peserta</span></div>
-            <label class="switch"><input type="checkbox" id="jd-acak-opsi"><span class="switch-track"></span></label>
-          </div>
-          <div class="toggle-row">
-            <div class="toggle-row-text"><strong>Nilai langsung muncul</strong><span>Siswa melihat nilai begitu selesai mengerjakan</span></div>
-            <label class="switch"><input type="checkbox" id="jd-tampil-nilai"><span class="switch-track"></span></label>
-          </div>
-        </div>
-
-        </div>
-        </fieldset>
-
-        <div class="card-actions">
-          <button type="button" class="btn-ghost" id="jd-cancel-btn" style="display:none;" onclick="cancelJadwalEdit()">Batal edit</button>
-          <button type="submit" class="btn-primary" id="jd-submit-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-            <span id="jd-submit-label">Simpan Asesmen</span>
-          </button>
-        </div>
-      </form>
-
-      <div class="list-card">
-        <div class="list-head">
-          <span class="list-count" id="jd-count">Memuat…</span>
-        </div>
-        <div id="jd-table-wrap"></div>
-      </div>
-    </div>
-
     <!-- ---------- SUB: DAFTAR SOAL SIAP ---------- -->
     <div id="sub-siap" class="subpanel">
       <div class="list-card">
@@ -1560,6 +1434,148 @@ D. Medan
         <div id="siap-table-wrap"></div>
       </div>
     </div>
+  </section>
+
+  <!-- ============================================================ PANEL: PENJADWALAN UJIAN ============================================================ -->
+  <section id="panel-jadwal" class="panel">
+    <div class="section-head">
+      <h1>Penjadwalan Ujian</h1>
+      <p>Jadwalkan paket soal yang sudah berstatus Siap. Pilih paket, kelas, waktu, token, dan pengaturan pelaksanaan ujiannya.</p>
+    </div>
+
+      <div id="sub-jadwal">
+        <form class="card" id="jd-form" onsubmit="return submitJadwal(event)">
+          <span class="card-title" id="jd-card-title">Buat asesmen</span>
+
+          <div class="jd-step">
+            <span class="jd-step-num">1</span>
+            <div>
+              <div class="jd-step-title">Nama asesmen</div>
+              <div class="jd-step-sub">Beri nama asesmen yang akan dijadwalkan.</div>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="field full">
+              <input type="text" id="jd-nama" maxlength="120" placeholder="Contoh: ASTS 1 Kelas X" oninput="updateJdLock()" aria-label="Nama asesmen">
+            </label>
+          </div>
+
+          <div class="jd-section">
+            <div class="jd-step">
+              <span class="jd-step-num">2</span>
+              <div>
+                <div class="jd-step-title">Pilih paket soal</div>
+                <div class="jd-step-sub">Hanya paket berstatus Siap. Pilih dari dropdown; ulangi untuk menambah paket lain.</div>
+              </div>
+            </div>
+            <label class="field full" style="margin-bottom:0;">
+              <select id="jd-set-select" onchange="onJdSetSelect(this)" aria-label="Pilih paket soal"></select>
+            </label>
+            <span class="field-hint" id="jd-set-hint"></span>
+            <div class="jd-picked" id="jd-picked" style="display:none;"></div>
+          </div>
+
+          <fieldset class="jd-fieldset" id="jd-step3" disabled>
+          <div class="jd-section">
+            <div class="jd-step">
+              <span class="jd-step-num">3</span>
+              <div>
+                <div class="jd-step-title">Atur pelaksanaan</div>
+                <div class="jd-step-sub" id="jd-step3-sub">Isi nama asesmen dan pilih minimal satu paket soal untuk membuka langkah ini.</div>
+              </div>
+            </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Tanggal ujian</span>
+              <input type="date" id="jd-tanggal" required>
+            </label>
+            <label class="field">
+              <span>Jam mulai</span>
+              <input type="time" id="jd-jam" required>
+            </label>
+            <label class="field">
+              <span>Durasi (menit)</span>
+              <input type="number" id="jd-durasi" min="5" step="5" placeholder="Contoh: 90" required>
+            </label>
+            <label class="field">
+              <span>Tanggal selesai (opsional)</span>
+              <input type="date" id="jd-tanggal-selesai">
+              <span class="field-hint">Kosongkan agar ujian selesai sesuai durasi.</span>
+            </label>
+            <label class="field">
+              <span>Jam selesai (opsional)</span>
+              <input type="time" id="jd-jam-selesai">
+              <span class="field-hint">Kosongkan agar ujian selesai sesuai durasi.</span>
+            </label>
+            <div class="field full field-hint" style="margin-top:-6px;">
+              Jika diisi, siswa tetap bisa mulai/melanjutkan ujian sampai batas tanggal &amp; jam ini,
+              walaupun durasi sejak jam mulai sudah lewat. Durasi pengerjaan tiap siswa tetap dihitung
+              sesuai "Durasi (menit)" dari saat siswa itu mulai mengerjakan.
+            </div>
+            <label class="field">
+              <span>Tingkat</span>
+              <select id="jd-tingkat" onchange="onTingkatChange()" required></select>
+            </label>
+            <label class="field full">
+              <span>Kelas</span>
+              <div class="chip-grid" id="jd-kelas-grid"></div>
+            </label>
+            <label class="field full">
+              <span>Token ujian (opsional)</span>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="jd-token" placeholder="Kosongkan jika tidak perlu token" maxlength="30" style="flex:1;">
+                <button type="button" class="btn-secondary" onclick="generateJdToken()">Acak</button>
+              </div>
+              <span class="field-hint">Jika diisi, siswa wajib memasukkan token ini sebelum mulai mengerjakan.</span>
+            </label>
+            <label class="field full">
+              <span>Peserta</span>
+              <div class="peserta-toolbar">
+                <span id="jd-peserta-count">0 peserta dipilih</span>
+                <div>
+                  <button type="button" onclick="togglePesertaAll(true)">Pilih semua</button> ·
+                  <button type="button" onclick="togglePesertaAll(false)">Kosongkan</button>
+                </div>
+              </div>
+              <div class="peserta-list" id="jd-peserta-list"></div>
+            </label>
+          </div>
+
+          <div class="card" style="background:var(--mist); border-style:dashed; margin-top:16px; margin-bottom:0;">
+            <span class="card-title" style="color:var(--ink);">Pengaturan soal</span>
+            <div class="toggle-row">
+              <div class="toggle-row-text"><strong>Acak urutan soal</strong><span>Setiap peserta mendapat urutan soal berbeda — soal yang berbagi teks bacaan/referensi yang sama tetap dikelompokkan berurutan, tidak akan tercampur dengan soal nomor lain</span></div>
+              <label class="switch"><input type="checkbox" id="jd-acak-soal"><span class="switch-track"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-row-text"><strong>Acak urutan opsi jawaban</strong><span>Urutan A/B/C/D/E diacak per peserta</span></div>
+              <label class="switch"><input type="checkbox" id="jd-acak-opsi"><span class="switch-track"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-row-text"><strong>Nilai langsung muncul</strong><span>Siswa melihat nilai begitu selesai mengerjakan</span></div>
+              <label class="switch"><input type="checkbox" id="jd-tampil-nilai"><span class="switch-track"></span></label>
+            </div>
+          </div>
+
+          </div>
+          </fieldset>
+
+          <div class="card-actions">
+            <button type="button" class="btn-ghost" id="jd-cancel-btn" style="display:none;" onclick="cancelJadwalEdit()">Batal edit</button>
+            <button type="submit" class="btn-primary" id="jd-submit-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span id="jd-submit-label">Simpan Asesmen</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="list-card">
+          <div class="list-head">
+            <span class="list-count" id="jd-count">Memuat…</span>
+          </div>
+          <div id="jd-table-wrap"></div>
+        </div>
+      </div>
   </section>
 
   <!-- ============================================================ PANEL: PANTAU PENGUMPULAN (pengawas) ============================================================ -->
@@ -2330,6 +2346,7 @@ function renderHomeStats(){
   set('stat-jadwal-sub', jadwalAkan.length + ' jadwal · ' + butir(setTerjadwal) + ' butir soal');
 }
 function openAsesmenSubtab(subId){
+  if(subId === 'sub-jadwal'){ showPanel('panel-jadwal', null); return; }
   showPanel('panel-asesmen', null);
   const btn = Array.from(document.querySelectorAll('.subtabs .subtab'))
     .find(b => (b.getAttribute('onclick') || '').indexOf("'" + subId + "'") !== -1);
@@ -4349,7 +4366,7 @@ function openEditorFromReady(id){
 }
 
 function goToJadwalWithSet(id){
-  document.querySelectorAll('.subtabs .subtab')[2].click();
+  showPanel('panel-jadwal', null);
   if(!jdSelSets.has(id)) toggleJdSet(id, true);
 }
 
