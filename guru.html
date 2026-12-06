@@ -1942,7 +1942,7 @@ syncHeaderH();
 
   // Ubah semua LaTeX di dalam teks biasa (dengan atau tanpa tanda $) jadi teks/simbol Unicode.
   function fixMathText(str){
-    if(typeof str !== 'string' || (str.indexOf('$') < 0 && str.indexOf('\\') < 0)) return str;
+    if(typeof str !== 'string' || (str.indexOf('$') < 0 && str.indexOf('\\') < 0 && !/sqrt\s*[(\d]|[A-Za-z0-9)]\^[-\d{n]/i.test(str))) return str;
     var s = str;
     s = s.replace(/\$\$([\s\S]+?)\$\$/g, function(_, a){ return texToText(a); });
     s = s.replace(/\\\[([\s\S]+?)\\\]/g, function(_, a){ return texToText(a); });
@@ -1950,6 +1950,10 @@ syncHeaderH();
     s = s.replace(/\$(?!\s)([^$\n]*?[^\s$\\])\$(?!\d)/g, function(_, a){ return texToText(a); });
     // perintah LaTeX yang tersisa tanpa tanda $ (mis. \rightarrow, \sqrt{72}); ^ dan _ dibiarkan
     if(/\\[a-zA-Z]/.test(s)) s = conv(s, false);
+    // akar dan pangkat yang ditulis biasa (tanpa LaTeX): sqrt(16) -> √(16), x^2 -> x²
+    s = s.replace(/\bsqrt\s*\(/gi, '√(').replace(/\bsqrt\s*([0-9]+)/gi, '√$1');
+    s = s.replace(/([A-Za-z0-9)])\^\{([^{}]*)\}/g, function(m, a, x){ var t = mapAll(x, SUP); return t === null ? m : a + t; });
+    s = s.replace(/([A-Za-z0-9)])\^(-?[0-9]+|n)(?![0-9A-Za-z])/g, function(m, a, x){ var t = mapAll(x, SUP); return t === null ? m : a + t; });
     return s;
   }
 

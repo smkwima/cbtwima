@@ -995,7 +995,28 @@ function decodeEntities(str){
   }
   return s;
 }
-function escapeHtml(str){ return decodeEntities(str).replace(/[&<>\"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[m])); }
+/* Rumus matematika di layar siswa: akar & pangkat ditulis biasa/LaTeX -> simbol (√, x²). Soal lama ikut benar tanpa upload ulang. */
+var MATH_SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','−':'⁻','n':'ⁿ','(':'⁽',')':'⁾'};
+function mathMapAll(x, M){ var a = Array.from(x); for(var i = 0; i < a.length; i++){ if(!M[a[i]]) return null; a[i] = M[a[i]]; } return a.join(''); }
+function mathWrap(a){ a = a.trim(); return /^[\w.,√∛∜]+$/.test(a) ? a : '(' + a + ')'; }
+function mathRoot(n, x){ x = x.trim(); var b = /^[\w.,]+$/.test(x) ? x : '(' + x + ')'; n = String(n).trim(); return n === '3' ? '∛' + b : n === '4' ? '∜' + b : (n === '2' || !n) ? '√' + b : (mathMapAll(n, MATH_SUP) || ('^' + n)) + '√' + b; }
+function fixMathView(s){
+  if(typeof s !== 'string' || !/\\[a-zA-Z]|sqrt\s*[(\d]|[A-Za-z0-9)]\^[-\d{n]/i.test(s)) return s;
+  var A = '((?:[^{}]|\\{[^{}]*\\})*)';
+  for(var i = 0; i < 2; i++){
+    s = s.replace(new RegExp('\\\\sqrt\\[([^\\]]*)\\]\\{' + A + '\\}', 'g'), function(m, n, x){ return mRootSafe(n, x); });
+    s = s.replace(new RegExp('\\\\sqrt\\s*\\{' + A + '\\}', 'g'), function(m, x){ return mathRoot('2', x); });
+    s = s.replace(new RegExp('\\\\[dt]?frac\\s*\\{' + A + '\\}\\s*\\{' + A + '\\}', 'g'), function(m, a, b){ return mathWrap(a) + '/' + mathWrap(b); });
+  }
+  s = s.replace(/\\sqrt\s*([0-9]+|[a-zA-Z])/g, '√$1').replace(/\bsqrt\s*\(/gi, '√(').replace(/\bsqrt\s*([0-9]+)/gi, '√$1');
+  var SYM = {times:'×',div:'÷',cdot:'·',pm:'±',leq:'≤',le:'≤',geq:'≥',ge:'≥',neq:'≠',ne:'≠',approx:'≈',pi:'π',infty:'∞',degree:'°',circ:'°'};
+  s = s.replace(/\\([A-Za-z]+)/g, function(m, k){ return SYM[k] || m; });
+  s = s.replace(/([A-Za-z0-9)])\^\{([^{}]*)\}/g, function(m, a, x){ var t = mathMapAll(x, MATH_SUP); return t === null ? m : a + t; });
+  s = s.replace(/([A-Za-z0-9)])\^(-?[0-9]+|n)(?![0-9A-Za-z])/g, function(m, a, x){ var t = mathMapAll(x, MATH_SUP); return t === null ? m : a + t; });
+  return s;
+}
+function mRootSafe(n, x){ return mathRoot(n, x); }
+function escapeHtml(str){ return decodeEntities(fixMathView(str)).replace(/[&<>\"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[m])); }
 function renderTabelHtml(tabel){
   if(!tabel || !tabel.rows || !tabel.rows.length) return '';
   const rows = tabel.rows;
